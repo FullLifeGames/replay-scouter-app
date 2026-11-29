@@ -6,9 +6,14 @@
 
 export const fileVersion = 1;
 
+/** The collector's output on the site; the dev server proxies it, as the site sends no CORS header. */
+export const tournamentTeamsUrl: string =
+  import.meta.env.VITE_TOURNAMENT_TEAMS_URL ??
+  "https://fulllifegames.com/Tools/TournamentTeams/";
+
 export const matchesUrl: string =
   import.meta.env.VITE_TOURNAMENT_MATCHES_URL ??
-  "https://fulllifegames.com/Tools/TournamentTeams/Matches/";
+  `${tournamentTeamsUrl}Matches/`;
 
 export interface FormatEntry {
   id: string;

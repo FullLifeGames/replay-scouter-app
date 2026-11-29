@@ -37,7 +37,7 @@ export const routes: RouteRecordRaw[] = [
     // component: () => import("@/views/About.vue")
   },
   {
-    // The new Tournament Teams page: reachable by its URL only until it takes over the navbar entry.
+    // The new Tournament Teams page, the navbar's entry; it links to the Classic view at /tournaments.
     path: "/tournamentTeams",
     name: "TournamentTeams",
     component: () => import("@/views/TournamentTeamsPage.vue"),

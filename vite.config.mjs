@@ -107,6 +107,36 @@ const localMatchesPlugin = () => {
   };
 };
 
+// The site sends no CORS header for the collector's files, so the dev server fetches them for the
+// page: both Tournament Teams views read the live data from http://<dev server>/tournament-teams/.
+// A build reads them from the site itself.
+const tournamentTeamsPath = "/tournament-teams/";
+const tournamentTeamsProxyPlugin = () => ({
+  name: "tournament-teams-proxy",
+  config: (_, { command, isPreview, mode }) =>
+    command === "serve" && !isPreview && mode !== "test"
+      ? {
+          define: {
+            "import.meta.env.VITE_TOURNAMENT_TEAMS_URL":
+              JSON.stringify(tournamentTeamsPath),
+          },
+          server: {
+            proxy: {
+              [tournamentTeamsPath]: {
+                target: "https://fulllifegames.com",
+                changeOrigin: true,
+                rewrite: (requestPath) =>
+                  requestPath.replace(
+                    tournamentTeamsPath,
+                    "/Tools/TournamentTeams/",
+                  ),
+              },
+            },
+          },
+        }
+      : {},
+});
+
 const config = defineConfig({
   resolve: {
     alias: {
@@ -138,6 +168,7 @@ const config = defineConfig({
 
   plugins: [
     formatsPlugin(),
+    tournamentTeamsProxyPlugin(),
     localMatchesPlugin(),
     vue({
       script: {

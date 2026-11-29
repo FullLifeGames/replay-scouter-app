@@ -58,6 +58,7 @@ import useEmitter from "@/plugins/emitter";
 import type { SearchSelectedOption } from "@/types/searchSelectedOption";
 import { filterSearchValue } from "@/util/linkHelper";
 import { lowerCaseObjectKeys } from "@/util/lower";
+import { tournamentTeamsUrl } from "@/tournament/files";
 
 const emit = defineEmits<{
   (event: "scouting", scoutingResult: ApiScoutingResult): void;
@@ -77,7 +78,7 @@ const options = ref<SearchSelectedOption[]>([]);
 
 onMounted(async () => {
   const result = await fetch(
-    "https://fulllifegames.com/Tools/TournamentTeams/Tournaments/outputJustThreads.json",
+    `${tournamentTeamsUrl}Tournaments/outputJustThreads.json`,
   );
   const jsonResult = await result.json();
   const givenOptions = Object.values(jsonResult) as typeof options.value;
@@ -125,7 +126,7 @@ const scout = async () => {
     for (const selectedOption of analyzingOptions) {
       try {
         const result = await fetch(
-          `https://fulllifegames.com/Tools/TournamentTeams/Tournaments/${selectedOption.i}.json`,
+          `${tournamentTeamsUrl}Tournaments/${selectedOption.i}.json`,
         );
         const jsonResult = await result.json();
         const scoutingResult: ApiScoutingResult =

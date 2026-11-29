@@ -14,8 +14,10 @@ yarn install
 yarn dev
 ```
 
-The new Tournament Teams page (`#/tournamentTeams`) reads the files that TournamentTeamCollector
-writes into `Matches/` from the live site. To work on it against a local copy of that folder:
+Both Tournament Teams pages read the files that TournamentTeamCollector writes from the live site.
+The site sends no CORS header for them, so the dev server fetches them under `/tournament-teams/`;
+`yarn preview` has no such proxy. To work on the new page (`#/tournamentTeams`) against a local
+copy of its `Matches/` folder:
 ```
 TOURNAMENT_MATCHES_DIR=/path/to/Matches yarn dev
 ```

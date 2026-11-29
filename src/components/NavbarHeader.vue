@@ -16,10 +16,13 @@
           </router-link>
           <router-link
             v-slot="{ href, isExactActive }"
-            to="/tournaments"
+            to="/tournamentTeams"
             custom
           >
-            <b-nav-item :href="href" :active="isExactActive"
+            <!-- the Classic view at /tournaments is part of the same entry -->
+            <b-nav-item
+              :href="href"
+              :active="isExactActive || $route.path === '/tournaments'"
               >Tournament Teams</b-nav-item
             >
           </router-link>
