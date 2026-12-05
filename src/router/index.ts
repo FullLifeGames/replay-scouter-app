@@ -43,6 +43,12 @@ export const routes: RouteRecordRaw[] = [
     component: () => import("@/views/TournamentTeamsPage.vue"),
   },
   {
+    // PROTOTYPE (branch prototype/scouter-v2-mockups only): the Replay Scouter v2 mockups.
+    path: "/scouterMockups",
+    name: "ScouterMockups",
+    component: () => import("@/prototype/scouterV2/ScouterMockupsPage.vue"),
+  },
+  {
     path: "/smogonDump",
     name: "SmogonDump",
     // NOTE: you can also apply meta information
