@@ -759,21 +759,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@pkmn/dex-types@npm:^0.10.12":
-  version: 0.10.12
-  resolution: "@pkmn/dex-types@npm:0.10.12"
+"@pkmn/dex-types@npm:^0.11.2":
+  version: 0.11.2
+  resolution: "@pkmn/dex-types@npm:0.11.2"
   dependencies:
     "@pkmn/types": "npm:^5.0.0"
-  checksum: 10/dffd957fe53125a76cb0b6be7e2661209d624cef7b6451d862589a430f20e9e0fc0c2fa831da8bbe936cde9e055d0aea28c0f94e48192467d5e5599b1aa2330e
+  checksum: 10/2b9ece457901698251cee6b1153b266b44c297921a2cbeca29b46b13ad9415402d5450e1218d5777deb754f14440d218a088434962fec9dcccbed11daddf0c4a
   languageName: node
   linkType: hard
 
-"@pkmn/dex@npm:^0.10.12":
-  version: 0.10.12
-  resolution: "@pkmn/dex@npm:0.10.12"
+"@pkmn/dex@npm:^0.11.2":
+  version: 0.11.2
+  resolution: "@pkmn/dex@npm:0.11.2"
   dependencies:
-    "@pkmn/dex-types": "npm:^0.10.12"
-  checksum: 10/3dc379025d002ba1aa2eacea8fcf209d01af62f442ef239f636a3eb0dd5936a4a2e066f0217229504d5e20a593f3bb91f559f41bf03de0eea69da908ce7f9934
+    "@pkmn/dex-types": "npm:^0.11.2"
+  checksum: 10/a159092090261c1acae23668ff37642db9daf07d2b9edd4ae2831679abb08adcc3bbe6648e280e8c3454dd73a9b2d11b9353a541074213a5b29c46da2617f2ba
   languageName: node
   linkType: hard
 
@@ -784,32 +784,32 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@pkmn/mods@npm:^0.10.12":
-  version: 0.10.12
-  resolution: "@pkmn/mods@npm:0.10.12"
+"@pkmn/mods@npm:^0.11.2":
+  version: 0.11.2
+  resolution: "@pkmn/mods@npm:0.11.2"
   dependencies:
-    "@pkmn/dex-types": "npm:^0.10.12"
-  checksum: 10/822640328b89f48e4eb595feab170b0c0cd2b480c85c333f8e68e599feceafc9687b4791f2066ad145b15311fa1979b0995e85f907a8db9aebf15cb967ede985
+    "@pkmn/dex-types": "npm:^0.11.2"
+  checksum: 10/733a22bf3031093d9d7eed5dd655e3f8d8915eb417f930b3f8d27d61aad680b8e9f0e405331488578901b6ba1c8a1ada7053286b0b3a76c683d920153a22791b
   languageName: node
   linkType: hard
 
-"@pkmn/sets@npm:^5.2.0":
-  version: 5.2.0
-  resolution: "@pkmn/sets@npm:5.2.0"
+"@pkmn/sets@npm:^8.0.0":
+  version: 8.0.0
+  resolution: "@pkmn/sets@npm:8.0.0"
   dependencies:
-    "@pkmn/types": "npm:^4.0.0"
-  checksum: 10/7d1439dbab6f160dfcc9149ccc9ed0b248ae73510bfa66ebc7567c3c1a329a169b7dbc517a7298cdffb92522a6fc5685c1807a8766da4a37eaa7cb4199d99858
+    "@pkmn/types": "npm:^5.0.0"
+  checksum: 10/aa18f501ad7667aa8acfb2e1bd5ac0c1fdfcb287817d1b3aea5c4c9c3c35d4be18c3358dd921f861a3e98ac8393c372fb26586bcd27eb59c29dc3ac4e2d1045f
   languageName: node
   linkType: hard
 
-"@pkmn/sim@npm:^0.10.12":
-  version: 0.10.12
-  resolution: "@pkmn/sim@npm:0.10.12"
+"@pkmn/sim@npm:^0.11.2":
+  version: 0.11.2
+  resolution: "@pkmn/sim@npm:0.11.2"
   dependencies:
-    "@pkmn/sets": "npm:^5.2.0"
+    "@pkmn/sets": "npm:^8.0.0"
     "@pkmn/streams": "npm:^1.1.0"
     ts-chacha20: "npm:^1.2.0"
-  checksum: 10/d3d4cbbced0b985e39e619655fe3804eb1dd8a82996207e7456770cbb15b398d40d790ea7fb94bbc0a18c911da107a0e2023877f8f2c547acb837f7c3236ce60
+  checksum: 10/08b6c6cc0ca907165727de95592135c9e03db7539aeb45c83cef164b787cc7511963c16b9c8d6fcb169c0866e7eb007be3078481d5e77e1210d2ba9c2aeba668
   languageName: node
   linkType: hard
 
@@ -817,13 +817,6 @@ __metadata:
   version: 1.1.0
   resolution: "@pkmn/streams@npm:1.1.0"
   checksum: 10/eea358cba73eec3521e45735bd5d3924482edc5e498725cff2acfb8c2be10fcc8bde1399aed141d610b2c3f9eb13f15bdce4f38e06a6c66698c30480de7d5bcc
-  languageName: node
-  linkType: hard
-
-"@pkmn/types@npm:^4.0.0":
-  version: 4.0.0
-  resolution: "@pkmn/types@npm:4.0.0"
-  checksum: 10/2241ceb1242eacb09dec55ae786578c13addfffaf3ba90f84422e6f3b1aca10a51c91a5c62fde01c1fabd8412555a86e8388fad2573c1ba793c4adc7bed8199d
   languageName: node
   linkType: hard
 
@@ -5286,11 +5279,11 @@ __metadata:
     "@eslint/eslintrc": "npm:^3.1.0"
     "@eslint/js": "npm:^9.9.0"
     "@iconify/json": "npm:^2.2.235"
-    "@pkmn/dex": "npm:^0.10.12"
+    "@pkmn/dex": "npm:^0.11.2"
     "@pkmn/img": "npm:^0.3.5"
-    "@pkmn/mods": "npm:^0.10.12"
-    "@pkmn/sets": "npm:^5.2.0"
-    "@pkmn/sim": "npm:^0.10.12"
+    "@pkmn/mods": "npm:^0.11.2"
+    "@pkmn/sets": "npm:^8.0.0"
+    "@pkmn/sim": "npm:^0.11.2"
     "@popperjs/core": "npm:^2.11.8"
     "@types/file-saver": "npm:^2.0.7"
     "@types/lodash.random": "npm:^3.2.9"
