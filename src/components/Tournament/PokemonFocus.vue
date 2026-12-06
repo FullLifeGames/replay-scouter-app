@@ -87,6 +87,7 @@ import {
   usageOverTime,
   type Row,
 } from "@/tournament/statistics";
+import { allowsTera } from "@/util/formats";
 import { scoutingKey } from "./scouting";
 
 const properties = withDefaults(
@@ -128,6 +129,11 @@ const on = (kind: Condition["kind"]) => (value: string) => [
   { kind, name: value, on: properties.name, exclude: false } as Condition,
 ];
 
+// Tera types where a Format of the sides has Tera; a posted Set names one in any Format
+const tera = computed(() =>
+  properties.sides.some((side) => allowsTera(side.game.format)),
+);
+
 const blocks = computed<
   { title: string; rows: Row[]; conditions?: (key: string) => Condition[] }[]
 >(() => [
@@ -143,7 +149,7 @@ const blocks = computed<
   },
   {
     title: "Tera types",
-    rows: detail.value.teras.rows.slice(0, 6),
+    rows: tera.value ? detail.value.teras.rows.slice(0, 6) : [],
     conditions: on("tera"),
   },
   {

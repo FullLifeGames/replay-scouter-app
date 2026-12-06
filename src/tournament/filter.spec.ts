@@ -171,6 +171,10 @@ describe("the state in the URL", () => {
     expect(state.round).toBeNull();
   });
 
+  it("opens an old link to the Teams' table as the list", () => {
+    expect(parseState({ tab: "teams", as: "table" }).teamsAs).toBe("list");
+  });
+
   it("counts the filters that are set", () => {
     expect(countFilters(defaultState())).toBe(0);
     expect(

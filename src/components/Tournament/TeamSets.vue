@@ -16,7 +16,7 @@
         <span v-if="mon.ability" class="tt-muted">
           · {{ seen(mon.ability) }}</span
         >
-        <template v-if="mon.tera">
+        <template v-if="mon.tera && teraShown">
           {{ " " }}<span class="tt-pill">Tera {{ seen(mon.tera) }}</span>
         </template>
         <template v-if="mon.lead">
@@ -32,15 +32,22 @@
 <script setup lang="ts">
 import { alternatives, toId, type Team } from "@/tournament/model";
 import type { Highlight } from "@/tournament/useTournamentView";
+import { allowsTera } from "@/util/formats";
 
-withDefaults(
+const properties = withDefaults(
   defineProps<{
     team: Team | null;
     highlight?: Highlight;
     /** Faces the icons to the right, for the left side of a Game: the icons face left, so both Teams face each other. */
     mirror?: boolean;
+    /** The Format the Team played; a posted Set's Tera type shows only where the Format has Tera. */
+    format?: string;
   }>(),
-  { highlight: undefined, mirror: false },
+  { highlight: undefined, mirror: false, format: undefined },
+);
+
+const teraShown = computed(
+  () => properties.format === undefined || allowsTera(properties.format),
 );
 
 /** "Leftovers or Black Sludge" when the scouter saw both in different Games. */

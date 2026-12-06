@@ -25,6 +25,7 @@ import {
   type Team,
 } from "@/tournament/model";
 import type { TeamUse } from "@/tournament/query";
+import { allowsTera } from "@/util/formats";
 import type { ReadReplay } from "./store";
 
 export type Result = "won" | "lost" | "none";
@@ -319,16 +320,35 @@ const average = (values: number[]) =>
     ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length)
     : 0;
 
+/** Each replay once: a search without names holds both of its sides. */
+const onePerReplay = (games: ScoutedGame[]) => {
+  const seen = new Set<string>();
+  return games.filter((scouted) => {
+    if (seen.has(scouted.replay.id)) {
+      return false;
+    }
+    seen.add(scouted.replay.id);
+    return true;
+  });
+};
+
+/** Whether a name was searched: only then do the Games have a side that won or lost. */
+export const hasNames = (games: ScoutedGame[]) =>
+  games.some((scouted) => scouted.searched !== null);
+
 export const summaryOf = (games: ScoutedGame[]): Summary => {
-  const times = games.map((scouted) => scouted.replay.time);
+  const replays = onePerReplay(games);
+  const named = games.filter((scouted) => scouted.searched !== null);
+  const times = replays.map((scouted) => scouted.replay.time);
   return {
-    games: games.length,
-    won: games.filter((scouted) => scouted.result === "won").length,
-    lost: games.filter((scouted) => scouted.result === "lost").length,
-    forfeits: games.filter((scouted) => scouted.game.details?.end === "forfeit")
-      .length,
+    games: replays.length,
+    won: named.filter((scouted) => scouted.result === "won").length,
+    lost: named.filter((scouted) => scouted.result === "lost").length,
+    forfeits: replays.filter(
+      (scouted) => scouted.game.details?.end === "forfeit",
+    ).length,
     averageTurns: average(
-      games
+      replays
         .map((scouted) => scouted.game.details?.turns ?? 0)
         .filter((turns) => turns > 0),
     ),
@@ -343,23 +363,52 @@ export const summaryOf = (games: ScoutedGame[]): Summary => {
   };
 };
 
+/** Whether Terastallization is allowed in a Format of the Games. */
+export const hasTera = (games: ScoutedGame[]) =>
+  games.some((scouted) => allowsTera(scouted.game.format));
+
+export interface Month {
+  /** "2026-03" */
+  month: string;
+  games: number;
+  won: number;
+  lost: number;
+}
+
 /** Games per month, oldest month first, with the months between them that have none. */
-export const monthsOf = (games: ScoutedGame[]): [string, number][] => {
-  const counts = new Map<string, number>();
+export const monthsOf = (games: ScoutedGame[]): Month[] => {
+  const counts = new Map<string, Month>();
+  const seen = new Set<string>();
   for (const scouted of games) {
-    const month = monthOfTime(scouted.replay.time);
-    counts.set(month, (counts.get(month) ?? 0) + 1);
+    const key = monthOfTime(scouted.replay.time);
+    let entry = counts.get(key);
+    if (!entry) {
+      entry = { month: key, games: 0, won: 0, lost: 0 };
+      counts.set(key, entry);
+    }
+    if (!seen.has(scouted.replay.id)) {
+      seen.add(scouted.replay.id);
+      entry.games++;
+    }
+    if (scouted.searched === null) {
+      continue;
+    }
+    if (scouted.result === "won") {
+      entry.won++;
+    } else if (scouted.result === "lost") {
+      entry.lost++;
+    }
   }
   const months = [...counts.keys()].sort();
   if (months.length === 0) {
     return [];
   }
-  const result: [string, number][] = [];
+  const result: Month[] = [];
   let [year, month] = months[0].split("-").map(Number);
   const last = months.at(-1)!;
   for (;;) {
     const key = `${year}-${String(month).padStart(2, "0")}`;
-    result.push([key, counts.get(key) ?? 0]);
+    result.push(counts.get(key) ?? { month: key, games: 0, won: 0, lost: 0 });
     if (key >= last) {
       return result;
     }

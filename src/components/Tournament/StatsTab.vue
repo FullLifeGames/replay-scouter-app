@@ -23,16 +23,34 @@
         Teams and Tournaments show all chosen Formats together.</span
       >
     </div>
-    <div>
-      <div class="tt-seg" role="group" aria-label="Statistics">
+    <div class="tt-line">
+      <div class="tt-seg tt-scroll" role="group" aria-label="Statistics">
         <button
-          v-for="entry in tables"
-          :key="entry.id"
+          v-for="group in groups"
+          :key="group.title"
           type="button"
-          :class="{ on: entry.id === shownTable }"
-          @click="emit('update:table', entry.id)"
+          :class="{ on: group === shownGroup }"
+          :aria-pressed="group === shownGroup"
+          @click="emit('update:table', group.ids[0])"
         >
-          {{ entry.title }}
+          {{ group.title }}
+        </button>
+      </div>
+      <div
+        v-if="shownGroup.variants"
+        class="tt-seg tt-sub"
+        role="group"
+        :aria-label="shownGroup.title"
+      >
+        <button
+          v-for="(label, index) in shownGroup.variants"
+          :key="label"
+          type="button"
+          :class="{ on: shownGroup.ids[index] === shownTable }"
+          :aria-pressed="shownGroup.ids[index] === shownTable"
+          @click="emit('update:table', shownGroup.ids[index])"
+        >
+          {{ label }}
         </button>
       </div>
     </div>
@@ -56,6 +74,7 @@
 import type { Condition } from "@/tournament/filter";
 import type { GameSide } from "@/tournament/model";
 import { tableKinds } from "@/tournament/statistics";
+import { allowsTera } from "@/util/formats";
 
 const properties = withDefaults(
   defineProps<{
@@ -77,25 +96,55 @@ const emit = defineEmits<{
   require: [conditions: Condition[], about: string];
 }>();
 
-const kind = (id: string) => {
-  const entry = tableKinds.find((candidate) => candidate.id === id)!;
-  return { id: entry.id, title: entry.title };
-};
+/**
+ * The statistics, a tab each; a table and its "by Pokémon" twin share one, with a switch, so that
+ * the tabs fit one line.
+ */
+interface Group {
+  title: string;
+  /** The tables' ids, the first shown when the tab is chosen. */
+  ids: string[];
+  /** A label for each table, where the tab has several. */
+  variants?: string[];
+  /** Only for a Format with Terastallization. */
+  tera?: boolean;
+}
 
-const tables = [
-  { id: "overview", title: "Overview" },
-  kind("pokemon"),
-  { id: "combos", title: "Combos" },
-  kind("leads"),
-  kind("items"),
-  kind("items-by-pokemon"),
-  kind("moves"),
-  kind("moves-by-pokemon"),
-  kind("tera"),
-  kind("tera-by-pokemon"),
-  kind("lead-pairs"),
-  { id: "time", title: "Usage over time" },
-];
+const known = new Set([
+  "overview",
+  "combos",
+  "time",
+  ...tableKinds.map((entry) => entry.id),
+]);
+const allGroups: Group[] = (
+  [
+    { title: "Overview", ids: ["overview"] },
+    { title: "Pokémon", ids: ["pokemon"] },
+    { title: "Combos", ids: ["combos"] },
+    {
+      title: "Leads",
+      ids: ["leads", "lead-pairs"],
+      variants: ["Leads", "Lead vs lead"],
+    },
+    {
+      title: "Items",
+      ids: ["items", "items-by-pokemon"],
+      variants: ["All", "By Pokémon"],
+    },
+    {
+      title: "Moves",
+      ids: ["moves", "moves-by-pokemon"],
+      variants: ["All", "By Pokémon"],
+    },
+    {
+      title: "Tera",
+      ids: ["tera", "tera-by-pokemon"],
+      variants: ["Types", "By Pokémon"],
+      tera: true,
+    },
+    { title: "Usage over time", ids: ["time"] },
+  ] satisfies Group[]
+).filter((group) => group.ids.every((id) => known.has(id)));
 
 /** The Formats of the sides, the one with the most Teams first. */
 const present = computed(() => {
@@ -117,9 +166,17 @@ const shownSides = computed(() =>
     ? properties.sides.filter((side) => side.game.format === shownFormat.value)
     : properties.sides,
 );
+const groups = computed(() =>
+  allGroups.filter((group) => !group.tera || allowsTera(shownFormat.value)),
+);
+const shownGroup = computed(
+  () =>
+    groups.value.find((group) => group.ids.includes(properties.table)) ??
+    groups.value[0],
+);
 const shownTable = computed(() =>
-  tables.some((entry) => entry.id === properties.table)
+  shownGroup.value.ids.includes(properties.table)
     ? properties.table
-    : "overview",
+    : shownGroup.value.ids[0],
 );
 </script>

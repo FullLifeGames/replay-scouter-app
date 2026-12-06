@@ -1,0 +1,270 @@
+<template>
+  <div ref="box" class="sv-activity">
+    <svg
+      v-if="months.length > 0"
+      :width="width"
+      :height="height"
+      role="img"
+      :aria-label="summary"
+      tabindex="0"
+      @pointerleave="hovered = null"
+      @focus="step(0)"
+      @blur="hovered = null"
+      @keydown.left.prevent="step(-1)"
+      @keydown.right.prevent="step(1)"
+    >
+      <g class="sv-agrid">
+        <template v-for="tick in ticks" :key="tick">
+          <line :x1="left" :x2="width - right" :y1="y(tick)" :y2="y(tick)" />
+          <text :x="left - 6" :y="y(tick)" dy="0.32em" text-anchor="end">
+            {{ tick }}
+          </text>
+        </template>
+        <template v-for="label in labels" :key="label.index">
+          <line
+            :x1="label.x"
+            :x2="label.x"
+            :y1="height - bottom"
+            :y2="height - bottom + 4"
+          />
+          <text
+            :x="label.x"
+            :y="height - 4"
+            :text-anchor="label.anchor"
+            class="sv-axis"
+          >
+            {{ label.text }}
+          </text>
+        </template>
+      </g>
+      <rect
+        v-if="hovered !== null"
+        class="sv-aband"
+        :x="left + hovered * band"
+        :y="top"
+        :width="band"
+        :height="plotHeight"
+      />
+      <path
+        v-for="(entry, index) in months"
+        :key="entry.month"
+        class="sv-abar"
+        :class="{ on: index === hovered }"
+        :d="barPath(index, entry.games)"
+      />
+      <text
+        v-if="peak !== null"
+        class="sv-apeak"
+        :x="left + peak * band + band / 2"
+        :y="y(months[peak].games) - 4"
+        text-anchor="middle"
+      >
+        {{ months[peak].games }}
+      </text>
+      <rect
+        v-for="(entry, index) in months"
+        :key="`hit-${entry.month}`"
+        class="sv-ahit"
+        :x="left + index * band"
+        :y="top"
+        :width="band"
+        :height="plotHeight + bottom"
+        @pointerenter="hovered = index"
+      />
+    </svg>
+    <div
+      v-if="hovered !== null"
+      class="sv-atip"
+      :style="{ left: `${tipLeft}px` }"
+      aria-live="polite"
+    >
+      <b>{{ gamesText(months[hovered].games) }}</b>
+      <span
+        >{{ monthText(months[hovered].month) }}
+        <template v-if="months[hovered].won + months[hovered].lost > 0">
+          · {{ months[hovered].won }}–{{ months[hovered].lost }}</template
+        ></span
+      >
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import type { Month } from "@/scout/games";
+
+/** The Games of each month as columns, with an axis for the count and one for the years. */
+const properties = defineProps<{ months: Month[] }>();
+
+const box = ref<HTMLElement | null>(null);
+const { width: boxWidth } = useElementSize(box);
+
+const height = 140;
+const top = 14;
+const bottom = 20;
+const left = 30;
+const right = 4;
+const plotHeight = height - top - bottom;
+
+const width = computed(() => Math.max(200, Math.round(boxWidth.value)));
+const band = computed(
+  () => (width.value - left - right) / Math.max(1, properties.months.length),
+);
+
+/** Round steps of 1, 2 or 5 times a power of ten, at most three above zero. */
+const ticks = computed(() => {
+  const most = Math.max(1, ...properties.months.map((entry) => entry.games));
+  let size = 1;
+  for (;;) {
+    for (const factor of [1, 2, 5]) {
+      const tick = factor * size;
+      if (Math.ceil(most / tick) <= 3) {
+        const count = Math.ceil(most / tick);
+        return Array.from({ length: count + 1 }, (_, index) => index * tick);
+      }
+    }
+    size *= 10;
+  }
+});
+const scaleTop = computed(() => ticks.value.at(-1)!);
+const y = (value: number) =>
+  top + plotHeight - (value / scaleTop.value) * plotHeight;
+
+/** A column with a rounded top, square at the baseline, as wide as fits with a gap, at most 24px. */
+const barPath = (index: number, games: number) => {
+  if (games === 0) {
+    return "";
+  }
+  const barWidth = Math.min(24, Math.max(1, band.value - 2));
+  const x = left + index * band.value + (band.value - barWidth) / 2;
+  const base = top + plotHeight;
+  const tip = y(games);
+  const radius = Math.min(4, barWidth / 2, base - tip);
+  return [
+    `M${x},${base}`,
+    `V${tip + radius}`,
+    `Q${x},${tip} ${x + radius},${tip}`,
+    `H${x + barWidth - radius}`,
+    `Q${x + barWidth},${tip} ${x + barWidth},${tip + radius}`,
+    `V${base}`,
+    "Z",
+  ].join(" ");
+};
+
+const monthNames = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+const monthText = (month: string) => {
+  const [year, number] = month.split("-");
+  return `${monthNames[Number(number) - 1]} ${year}`;
+};
+const gamesText = (games: number) =>
+  games === 0 ? "No Games" : `${games} ${games === 1 ? "Game" : "Games"}`;
+
+/**
+ * The x axis: each January's year, and the first month's when its year has no January in sight; for
+ * a short span the months too. Labels that would touch the one before are left out.
+ */
+const labels = computed(() => {
+  const short = properties.months.length <= 15;
+  const kept: {
+    index: number;
+    x: number;
+    text: string;
+    anchor: string;
+    year: boolean;
+  }[] = [];
+  for (const [index, entry] of properties.months.entries()) {
+    const [year, number] = entry.month.split("-");
+    const january = number === "01";
+    let text: string | null = null;
+    if (january || index === 0) {
+      text =
+        short && !january ? `${monthNames[Number(number) - 1]} ${year}` : year;
+    } else if (short) {
+      text = monthNames[Number(number) - 1];
+    }
+    if (text === null) {
+      continue;
+    }
+    const x = short
+      ? left + index * band.value + band.value / 2
+      : left + index * band.value;
+    const label = {
+      index,
+      x,
+      text,
+      anchor: short ? "middle" : "start",
+      year: january || index === 0,
+    };
+    const previous = kept.at(-1);
+    const room = text.length * 6.5 + 8;
+    if (previous && x - previous.x < room) {
+      // a January wins over the first month's year
+      if (january && previous.index === 0) {
+        kept[kept.length - 1] = label;
+      }
+      continue;
+    }
+    kept.push(label);
+  }
+  return kept;
+});
+
+/** The busiest month, labelled with its count. */
+const peak = computed(() => {
+  let best: number | null = null;
+  for (const [index, entry] of properties.months.entries()) {
+    if (
+      entry.games > 0 &&
+      (best === null || entry.games > properties.months[best].games)
+    ) {
+      best = index;
+    }
+  }
+  return best;
+});
+
+const summary = computed(() => {
+  const months = properties.months;
+  if (months.length === 0) {
+    return "";
+  }
+  const busiest =
+    peak.value === null
+      ? ""
+      : `, most in ${monthText(months[peak.value].month)} (${months[peak.value].games})`;
+  return `Games per month, ${monthText(months[0].month)} to ${monthText(months.at(-1)!.month)}${busiest}. Arrow keys go through the months.`;
+});
+
+const hovered = ref<number | null>(null);
+watch(
+  () => properties.months,
+  () => {
+    hovered.value = null;
+  },
+);
+const step = (by: number) => {
+  const last = properties.months.length - 1;
+  hovered.value = Math.min(last, Math.max(0, (hovered.value ?? last) + by));
+};
+
+/** The tooltip over the column, kept inside the box. */
+const tipLeft = computed(() => {
+  if (hovered.value === null) {
+    return 0;
+  }
+  const center = left + hovered.value * band.value + band.value / 2;
+  return Math.min(Math.max(center, 70), width.value - 70);
+});
+</script>

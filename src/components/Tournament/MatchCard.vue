@@ -138,6 +138,7 @@
               :team="side.team"
               :highlight="view.highlightOf(side)"
               :mirror="side === game.left"
+              :format="game.format"
             />
           </div>
         </div>

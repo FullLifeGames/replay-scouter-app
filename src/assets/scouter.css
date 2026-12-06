@@ -40,11 +40,24 @@
 .sv-fbar { display: grid; grid-template-columns: 96px 1fr auto; gap: 6px; align-items: center; width: 100%; border: 0; background: none; color: inherit; padding: 2px 4px; border-radius: 6px; font-size: 12.5px; text-align: left; }
 .sv-fbar .tt-bar { width: 100%; }
 .sv-fbar:hover, .sv-fbar.on { background: var(--tt-accent-soft); }
-.sv-ptiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 4px; margin: 4px 0; }
+.sv-ptiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 4px; margin: 4px 0; }
+.sv-minis { display: inline-flex; margin-right: 4px; vertical-align: middle; }
+.sv-profile .tt-kv > div > span:last-child { white-space: nowrap; }
 .sv-ptile { display: grid; justify-items: center; font-size: 11.5px; border: 1px solid var(--tt-line); border-radius: 8px; padding: 3px 2px; background: var(--tt-bg); color: inherit; cursor: pointer; }
 .sv-ptile:hover { border-color: var(--tt-accent); }
-.sv-months { display: flex; align-items: flex-end; gap: 1px; height: 54px; border-bottom: 1px solid var(--tt-line); }
-.sv-months i { flex: 1; background: var(--tt-accent); opacity: .75; min-height: 1px; border-radius: 2px 2px 0 0; }
+/* Active: Games per month */
+.sv-activity { position: relative; margin-top: 4px; }
+.sv-activity svg { display: block; overflow: visible; outline-offset: 2px; }
+.sv-agrid line { stroke: var(--tt-line); stroke-width: 1; shape-rendering: crispEdges; }
+.sv-agrid text, .sv-apeak { fill: var(--tt-muted); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.sv-apeak { fill: var(--tt-fg); font-weight: 600; }
+.sv-abar { fill: var(--tt-accent); }
+.sv-abar.on { opacity: .72; }
+.sv-aband { fill: var(--tt-accent-soft); }
+.sv-ahit { fill: transparent; }
+.sv-atip { position: absolute; top: -6px; transform: translate(-50%, -100%); display: grid; justify-items: center; gap: 1px; padding: 4px 9px; border: 1px solid var(--tt-line); border-radius: 6px; background: var(--tt-bg); box-shadow: 0 2px 8px rgb(0 0 0 / 12%); font-size: 12px; white-space: nowrap; pointer-events: none; z-index: 2; }
+.sv-atip b { font-size: 13px; }
+.sv-atip span { color: var(--tt-muted); }
 .sv-topteams { display: grid; gap: 8px; }
 .sv-topteam { display: grid; gap: 2px; text-align: left; border: 1px solid var(--tt-line); border-radius: 8px; padding: 6px 8px; background: var(--tt-bg2); color: inherit; }
 .sv-topteam:hover { border-color: var(--tt-accent); }

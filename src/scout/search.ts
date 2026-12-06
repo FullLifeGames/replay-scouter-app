@@ -135,7 +135,8 @@ const day = (text: string) => {
 };
 
 const tabs = new Set<ScoutTab>(["games", "teams", "stats", "profile"]);
-const teamsAsValues = new Set<TeamsAs>(["list", "table", "text", "json"]);
+// an old link's "table" opens the list
+const teamsAsValues = new Set<TeamsAs>(["list", "text", "json"]);
 const ends = new Set<Ended>(["faint", "forfeit", "timer"]);
 
 /** The state a URL query describes, the Classic view's parameters included. */

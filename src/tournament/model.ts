@@ -122,8 +122,9 @@ const generationNames = [
 ];
 
 /**
- * "SV OU", "BW Ubers": the short form for narrow places. A generation without a name here, or a side
- * game ("[Gen 7 Let's Go] OU"), keeps its number: "G7 Let's Go OU".
+ * "SV OU", "BW Ubers": the short form for narrow places. Champions goes by its name ("Champions OU");
+ * a generation without a name here, or another side game ("[Gen 7 Let's Go] OU"), keeps its number:
+ * "G7 Let's Go OU".
  */
 export const shortFormatName = (directory: Directory | null, id: string) =>
   shortenFormatName(formatName(directory, id));
@@ -131,6 +132,7 @@ export const shortFormatName = (directory: Directory | null, id: string) =>
 /** "SV OU" for "[Gen 9] OU": see `shortFormatName`. */
 export const shortenFormatName = (name: string) =>
   name
+    .replace(/^\[Gen \d+ Champions]\s*/, "Champions ")
     .replace(/^\[Gen (\d+)]\s*/, (whole, generation: string) =>
       generationNames[Number(generation)]
         ? `${generationNames[Number(generation)]} `

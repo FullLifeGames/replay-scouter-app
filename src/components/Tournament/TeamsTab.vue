@@ -60,7 +60,11 @@
           <div class="tt-two">
             <div>
               <div class="tt-label">Sets</div>
-              <TeamSets :team="use.team" :highlight="highlight" />
+              <TeamSets
+                :team="use.team"
+                :highlight="highlight"
+                :format="use.sides[0].game.format"
+              />
             </div>
             <div class="tt-stack" style="gap: 10px">
               <div
@@ -133,12 +137,6 @@
       </div>
     </template>
 
-    <MonTable
-      v-else-if="as === 'table'"
-      :scouting-result="null"
-      :teams="apiTeams"
-    />
-
     <textarea
       v-else-if="as === 'text'"
       readonly
@@ -163,9 +161,8 @@
         Show all {{ formatCount(uses.length) }}
       </button>
       <span v-if="as !== 'list'" class="tt-muted tt-small"
-        >The
-        {{ as === "table" ? "table" : as === "text" ? "text" : "JSON" }} holds
-        the first {{ formatCount(shown) }} Teams.</span
+        >The {{ as === "text" ? "text" : "JSON" }} holds the first
+        {{ formatCount(shown) }} Teams.</span
       >
     </div>
   </div>
@@ -227,7 +224,6 @@ const emitter = useEmitter();
 
 const representations: [TeamsAs, string][] = [
   ["list", "List"],
-  ["table", "Table"],
   ["text", "Text"],
   ["json", "JSON"],
 ];
@@ -263,7 +259,8 @@ const json = computed(() =>
   properties.as === "json" ? teamsJson(apiTeams.value) : "",
 );
 
-const opened = ref(new Set<Team>());
+// shallow: a deep ref would hold the Teams as proxies, and a copy of the Set would no longer find them
+const opened = shallowRef(new Set<Team>());
 const toggle = (team: Team) => {
   const next = new Set(opened.value);
   if (!next.delete(team)) {
@@ -374,7 +371,7 @@ const copy = (value: string) => {
 };
 
 // "Fill Build": the Sets completed with the closest builds of the Smogon Team Dump
-const filled = ref(new Map<Team, string>());
+const filled = shallowRef(new Map<Team, string>());
 const canFill = (use: TeamUse) => use.sides[0].game.format.includes("gen");
 const fill = async (use: TeamUse) => {
   emitter.emit("asyncComponentLoading");

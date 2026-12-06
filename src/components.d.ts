@@ -79,6 +79,7 @@ declare module 'vue' {
     RepresentationsRenderer: typeof import('./components/RepresentationsRenderer.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
+    ScoutActivity: typeof import('./components/Scout/ScoutActivity.vue')['default']
     ScouterSearchMask: typeof import('./components/ScouterSearchMask.vue')['default']
     ScoutFilters: typeof import('./components/Scout/ScoutFilters.vue')['default']
     ScoutGameCard: typeof import('./components/Scout/ScoutGameCard.vue')['default']

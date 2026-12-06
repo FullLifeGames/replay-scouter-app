@@ -24,7 +24,7 @@ export type SortKey =
   | "games"
   | "rating"
   | "views";
-export type TeamsAs = "list" | "table" | "text" | "json";
+export type TeamsAs = "list" | "text" | "json";
 
 export interface Filter {
   /**
@@ -83,7 +83,8 @@ export const kindLabels: Record<TokenKind, string> = {
 
 const kinds = Object.keys(kindLabels) as TokenKind[];
 const tabs = new Set<Tab>(["matches", "teams", "stats", "tournaments"]);
-const teamsAsValues = new Set<TeamsAs>(["list", "table", "text", "json"]);
+// an old link's "table" opens the list
+const teamsAsValues = new Set<TeamsAs>(["list", "text", "json"]);
 
 export const emptyFilter = (): Filter => ({
   formats: [],

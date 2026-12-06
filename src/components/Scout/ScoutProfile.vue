@@ -26,7 +26,7 @@
           <b>{{ percent(summary.forfeits, summary.games) }}</b
           ><span>forfeits</span>
         </div>
-        <div>
+        <div v-if="tera">
           <b>{{ summary.teraTurn || "–" }}</b
           ><span>Tera turn</span>
         </div>
@@ -54,66 +54,45 @@
         </button>
       </div>
       <div>
-        <div class="tt-label">Brings most</div>
-        <div class="sv-ptiles">
-          <button
-            v-for="row in pokemon.slice(0, 12)"
-            :key="row.key"
-            type="button"
-            class="sv-ptile"
-            :title="`${row.key}: ${row.games} Games, ${percent(row.won, row.decided)} won. Click: only Games with ${row.key}`"
-            @click="
-              scout.require([
-                { kind: 'pokemon', name: row.key, exclude: false },
-              ])
-            "
-          >
-            <IconRenderer class="tt-pi" :name="row.key" />
-            <span>{{ percent(row.games, summary.games) }}</span>
-            <span
-              :class="row.won * 2 >= row.decided ? 'tt-wr good' : 'tt-wr bad'"
-              >{{ percent(row.won, row.decided) }}</span
-            >
-          </button>
-        </div>
-        <div class="tt-muted tt-small">share of Games · won</div>
-      </div>
-      <div>
         <div class="tt-label">Leads</div>
         <div class="tt-kv">
           <div v-for="row in leads.slice(0, 5)" :key="row.key">
             <span
-              ><IconRenderer
-                class="tt-pi tt-mini"
-                :name="row.key.split(' + ')[0]"
-              />
-              {{ row.key }}</span
+              ><span class="sv-minis"
+                ><IconRenderer
+                  v-for="mon in row.key.split(' + ')"
+                  :key="mon"
+                  class="tt-pi tt-mini"
+                  :name="mon" /></span
+              >{{ row.key }}</span
             >
             <span class="tt-muted">{{ row.games }}</span>
           </div>
           <div v-if="leads.length === 0" class="tt-muted">No leads seen</div>
         </div>
-        <div class="tt-label" style="margin-top: 10px">Tera</div>
-        <div class="tt-kv">
-          <div v-for="row in teras.slice(0, 5)" :key="row.key">
-            <span
-              ><IconRenderer
-                class="tt-pi tt-mini"
-                :name="row.key.split(': ')[0]"
-              />
-              {{ row.key.replace(": ", " → ") }}</span
-            >
-            <span class="tt-muted">{{ row.games }}</span>
+        <template v-if="tera">
+          <div class="tt-label" style="margin-top: 10px">Tera</div>
+          <div class="tt-kv">
+            <div v-for="row in teras.slice(0, 5)" :key="row.key">
+              <span
+                ><span class="sv-minis"
+                  ><IconRenderer
+                    class="tt-pi tt-mini"
+                    :name="row.key.split(': ')[0]" /></span
+                >{{ row.key.replace(": ", " → ") }}</span
+              >
+              <span class="tt-muted">{{ row.games }}</span>
+            </div>
+            <div v-if="teras.length === 0" class="tt-muted">
+              No Tera in these Games
+            </div>
           </div>
-          <div v-if="teras.length === 0" class="tt-muted">
-            No Tera in these Games
-          </div>
-        </div>
+        </template>
       </div>
       <div>
         <div class="tt-label">Plays most against</div>
         <div class="tt-kv">
-          <div v-for="row in rivals.slice(0, 6)" :key="row.key">
+          <div v-for="row in rivals.slice(0, 8)" :key="row.key">
             <button
               type="button"
               class="tt-btn link"
@@ -127,23 +106,34 @@
             >
           </div>
         </div>
-        <div class="tt-label" style="margin-top: 10px">Active</div>
-        <div
-          class="sv-months"
-          :title="
-            months.length > 0
-              ? `Games per month, ${months[0][0]} to ${months.at(-1)![0]}`
-              : ''
+      </div>
+    </div>
+    <div>
+      <div class="tt-label">Brings most</div>
+      <div class="sv-ptiles">
+        <button
+          v-for="row in pokemon.slice(0, 12)"
+          :key="row.key"
+          type="button"
+          class="sv-ptile"
+          :title="`${row.key}: ${row.games} Games, ${percent(row.won, row.decided)} won. Click: only Games with ${row.key}`"
+          @click="
+            scout.require([{ kind: 'pokemon', name: row.key, exclude: false }])
           "
         >
-          <i
-            v-for="[month, count] in months"
-            :key="month"
-            :style="{ height: `${(count / most) * 100}%` }"
-            :title="`${month}: ${count}`"
-          />
-        </div>
+          <IconRenderer class="tt-pi" :name="row.key" />
+          <span>{{ percent(row.games, summary.games) }}</span>
+          <span
+            :class="row.won * 2 >= row.decided ? 'tt-wr good' : 'tt-wr bad'"
+            >{{ percent(row.won, row.decided) }}</span
+          >
+        </button>
       </div>
+      <div class="tt-muted tt-small">share of Games · won</div>
+    </div>
+    <div>
+      <div class="tt-label">Active: Games per month</div>
+      <ScoutActivity :months="months" />
     </div>
     <div class="sv-pgrid two">
       <div>
@@ -214,6 +204,7 @@
 import {
   coresOf,
   formatsOf,
+  hasTera,
   leadsOf,
   monthsOf,
   opponentsOf,
@@ -243,9 +234,7 @@ const leads = computed(() => leadsOf(shown.value));
 const teras = computed(() => terasOf(shown.value));
 const rivals = computed(() => opponentsOf(shown.value));
 const months = computed(() => monthsOf(shown.value));
-const most = computed(() =>
-  Math.max(1, ...months.value.map(([, count]) => count)),
-);
+const tera = computed(() => hasTera(shown.value));
 const cores = computed(() => coresOf(properties.scout.allTeams.value));
 
 const wins = (use: ScoutTeam) =>

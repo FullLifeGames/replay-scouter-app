@@ -56,6 +56,7 @@
 .tt-small { font-size: 12px; }
 .tt-label { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--tt-muted); font-weight: 600; }
 .tt-stack { display: grid; gap: 12px; }
+.tt-stack > * { min-width: 0; }
 .tt-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
 /* chips, buttons, segmented switches */
@@ -79,6 +80,10 @@ button.tt-chip { color: var(--tt-fg); }
 .tt-seg button.on { background: var(--tt-accent); color: var(--tt-bg); }
 /* a field stretches the control to its width: the buttons share it */
 .tt-field > .tt-seg button { flex: 1 1 auto; }
+/* one line of tabs: scrolls sideways where it does not fit */
+.tt-seg.tt-scroll { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: thin; }
+.tt-seg.tt-scroll button, .tt-seg.tt-sub button { white-space: nowrap; }
+.tt-seg.tt-sub button { padding: 3px 9px; font-size: 13px; }
 .tt-pill { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--tt-bg3); color: var(--tt-muted); white-space: nowrap; }
 .tt-pill.official { background: var(--tt-accent-soft); color: var(--tt-accent); }
 .tt-pill.team { background: var(--tt-win-soft); color: var(--tt-win); }
@@ -226,7 +231,8 @@ table.tt-st tr.detail td { background: var(--tt-bg2); }
 .tt-gdetails { display: grid; gap: 4px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--tt-line); }
 .tt-flag { color: var(--tt-lose); }
 .tt-tera { display: inline-flex; align-items: center; gap: 3px; }
-.tt-pi.tt-mini { width: 24px !important; height: 20px !important; margin: -4px 0; }
+/* a small icon: the whole sprite at three quarters, smoothed, not cut to a smaller box */
+.tt-pi.tt-mini { zoom: .75; image-rendering: auto !important; margin: -3px 0; }
 .tt-faints { display: inline-flex; flex-wrap: wrap; gap: 4px 8px; vertical-align: middle; }
 .tt-faints span { display: inline-flex; align-items: center; gap: 2px; border-radius: 6px; padding: 0 6px 0 0; }
 .tt-faints .left { background: color-mix(in srgb, var(--tt-lose) 14%, transparent); }

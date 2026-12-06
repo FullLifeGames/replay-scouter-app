@@ -59,6 +59,7 @@ describe("the Tournament directory", () => {
       "[Gen 9] National Dex Doubles",
       "[Gen 7 Let's Go] OU",
       "[Gen 10] OU",
+      "[Gen 9 Champions] VGC 2026 Reg M-D",
     ];
     const known = buildDirectory(
       {
@@ -87,6 +88,7 @@ describe("the Tournament directory", () => {
       "SV National Dex Doubles",
       "G7 Let's Go OU",
       "G10 OU",
+      "Champions VGC 2026 Reg M-D",
     ]);
   });
 

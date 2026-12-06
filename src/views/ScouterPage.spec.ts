@@ -166,6 +166,12 @@ describe("the Replay Scouter page", () => {
     expect(router.currentRoute.value.query.tab).toBe("teams");
     expect(wrapper.findAll(".tt-teamrow")).toHaveLength(1);
     expect(textOf(wrapper.get(".tt-teamrow"))).toContain("2 Games, 2–0");
+    // a Team opens from its line and closes from it again
+    const head = wrapper.get(".tt-teamhead");
+    await head.trigger("click");
+    expect(wrapper.find(".tt-teambody").exists()).toBe(true);
+    await head.trigger("click");
+    expect(wrapper.find(".tt-teambody").exists()).toBe(false);
 
     await tab("Stats");
     expect(textOf(wrapper.get(".tt-kpis"))).toMatch(/Won\s*100%/);

@@ -72,11 +72,20 @@
         <div class="tt-gsides">
           <div>
             <div class="tt-label">{{ left.alt }}</div>
-            <TeamSets :team="left.team" :highlight="has" mirror />
+            <TeamSets
+              :team="left.team"
+              :highlight="has"
+              :format="game.format"
+              mirror
+            />
           </div>
           <div>
             <div class="tt-label">{{ right.alt }}</div>
-            <TeamSets :team="right.team" :highlight="against" />
+            <TeamSets
+              :team="right.team"
+              :highlight="against"
+              :format="game.format"
+            />
           </div>
         </div>
         <GameDetails :game="game" :left="left" />

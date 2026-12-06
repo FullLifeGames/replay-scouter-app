@@ -19,6 +19,22 @@ const skippedMods = new Set(["gen9dlc1"]);
 // @pkmn/sim only bundles formats that need no mods, so the rest (like the
 // Champions formats) come from every mod in @pkmn/mods that isn't skipped
 const virtualFormatsId = "virtual:formats";
+
+// Terastallization exists in Gen 9 only; a Format can ban it with the Terastal Clause (National
+// Dex, Monotype, 1v1), and the Champions mods have no Tera at all (canTerastallize returns null)
+const allowsTera = (format) => {
+  if (!/^\[Gen 9\b/.test(format.name) || format.mod?.startsWith("champions")) {
+    return false;
+  }
+  if (Dex.formats.get(format.name).exists) {
+    return !Dex.formats
+      .getRuleTable(Dex.formats.get(format.name))
+      .has("terastalclause");
+  }
+  return !(format.ruleset ?? []).some(
+    (rule) => toID(rule) === "terastalclause",
+  );
+};
 const formatsPlugin = () => {
   return {
     name: "formats",
@@ -53,7 +69,11 @@ const formatsPlugin = () => {
           // Format lists can contain section headers, which have no name
           .filter((format) => format.name)
           .map((format) => {
-            return { id: toID(format.name), name: format.name };
+            return {
+              id: toID(format.name),
+              name: format.name,
+              tera: allowsTera(format),
+            };
           });
         return `export default ${JSON.stringify(formats)};`;
       }

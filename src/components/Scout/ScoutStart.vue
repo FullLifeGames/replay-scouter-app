@@ -17,9 +17,9 @@
     <div class="sv-startgrid">
       <div class="tt-field sv-wide">
         <span class="tt-label">Formats</span>
-        <div class="tt-chips">
+        <div v-for="line in common" :key="line[0]" class="tt-chips">
           <button
-            v-for="format in common"
+            v-for="format in line"
             :key="format"
             type="button"
             class="tt-chip text"
@@ -29,10 +29,10 @@
           >
             {{ scout.shortFormat(format) }}
           </button>
-          <span class="tt-muted tt-small"
-            >or type any Format in the search box</span
-          >
         </div>
+        <span class="tt-muted tt-small"
+          >or type any Format in the search box</span
+        >
       </div>
       <div class="tt-field">
         <label class="tt-label" for="sv-start-opponent">Against</label>
@@ -135,31 +135,51 @@ const properties = defineProps<{ scout: ScoutView }>();
 const router = useRouter();
 const draft = properties.scout.draft;
 
-/** The Formats most searched, as one-click chips. */
+/** The newest Format whose id starts so, best of one: Showdown lists the regulation of the moment first. */
+const current = (start: string) =>
+  formats.find(
+    (format) => format.id.startsWith(start) && !format.id.endsWith("bo3"),
+  )?.id ?? "";
+
+/** The Formats most searched, as one-click chips, a line for each game. */
 const wanted = [
-  "gen9ou",
-  "gen9ubers",
-  "gen9uu",
-  "gen9ru",
-  "gen9nu",
-  "gen9pu",
-  "gen9lc",
-  "gen9doublesou",
-  // the VGC regulation of the moment
-  formats.find((format) => format.id.startsWith("gen9vgc"))?.id ?? "",
-  "gen9nationaldex",
-  "gen9randombattle",
-  "gen8ou",
-  "gen7ou",
-  "gen6ou",
-  "gen5ou",
-  "gen4ou",
-  "gen3ou",
-  "gen2ou",
-  "gen1ou",
+  [
+    "gen9ou",
+    "gen9ubers",
+    "gen9uu",
+    "gen9ru",
+    "gen9nu",
+    "gen9pu",
+    "gen9lc",
+    "gen9doublesou",
+    current("gen9vgc"),
+    "gen9nationaldex",
+    "gen9randombattle",
+  ],
+  [
+    "gen9championsou",
+    "gen9championsuu",
+    "gen9championsdoublesou",
+    current("gen9championsvgc"),
+    current("gen9championsbss"),
+    "gen9championsnationaldex",
+    "gen9championsrandombattle",
+  ],
+  [
+    "gen8ou",
+    "gen7ou",
+    "gen6ou",
+    "gen5ou",
+    "gen4ou",
+    "gen3ou",
+    "gen2ou",
+    "gen1ou",
+  ],
 ];
 const known = new Set(formats.map((format) => format.id));
-const common = wanted.filter((id) => known.has(id));
+const common = wanted
+  .map((line) => line.filter((id) => known.has(id)))
+  .filter((line) => line.length > 0);
 
 const toggleFormat = (format: string) => {
   const chosen = draft.value.formats;

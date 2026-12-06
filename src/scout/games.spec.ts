@@ -1,5 +1,7 @@
 import {
   coresOf,
+  hasNames,
+  hasTera,
   formatsOf,
   leadsOf,
   monthsOf,
@@ -185,10 +187,33 @@ describe("the profile", () => {
   });
 
   it("counts Games per month, the empty months between included", () => {
-    expect(monthsOf(games)).toEqual([
+    const months = monthsOf(games);
+    expect(months.map(({ month, games }) => [month, games])).toEqual([
       ["1970-02", 1],
       ["1970-03", 0],
       ["1970-04", 1],
     ]);
+    // Histriman won the Gen 9 OU Game
+    expect(months[0]).toMatchObject({ won: 1, lost: 0 });
+  });
+
+  it("counts a replay once in a search without names, and no side as won", () => {
+    const both = scoutedGames(
+      readFixture("gen9ou-2661677128", "c", 40 * day),
+      [],
+    );
+    expect(both).toHaveLength(2);
+    expect(hasNames(both)).toBe(false);
+    expect(summaryOf(both)).toMatchObject({ games: 1, won: 0, lost: 0 });
+    expect(monthsOf(both)).toEqual([
+      { month: "1970-02", games: 1, won: 0, lost: 0 },
+    ]);
+  });
+
+  it("knows whether the Games' Formats have Tera", () => {
+    expect(hasTera(games)).toBe(true);
+    expect(
+      hasTera(scoutedGames(readFixture("smogtours-gen4ou-973490"), [])),
+    ).toBe(false);
   });
 });

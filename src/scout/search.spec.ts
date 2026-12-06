@@ -90,6 +90,10 @@ describe("the page in its URL", () => {
     expect(state.tab).toBe("games");
   });
 
+  it("opens an old link to the Teams' table as the list", () => {
+    expect(parseScoutState({ tab: "teams", as: "table" }).teamsAs).toBe("list");
+  });
+
   it("has no search without a name, a Format or a replay", () => {
     expect(parseScoutState({ from: "2025-01-01" }).search).toBeNull();
   });
