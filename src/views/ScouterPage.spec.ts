@@ -169,6 +169,9 @@ describe("the Replay Scouter page", () => {
 
     await tab("Stats");
     expect(textOf(wrapper.get(".tt-kpis"))).toMatch(/Won\s*100%/);
+    // Games, without the Matches and Tournaments of the Tournament statistics
+    expect(wrapper.findAll(".tt-kpis")).toHaveLength(1);
+    expect(textOf(wrapper)).toContain("Show its Games →");
 
     await tab("Profile");
     expect(textOf(wrapper.get(".sv-profile"))).toContain("Histriman");

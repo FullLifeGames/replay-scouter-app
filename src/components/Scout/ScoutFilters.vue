@@ -1,9 +1,5 @@
 <template>
-  <details
-    class="tt-filters"
-    :open="wide || expanded"
-    @toggle="expanded = ($event.target as HTMLDetailsElement).open"
-  >
+  <details class="tt-filters" :open="wide || expanded" @toggle="onToggle">
     <summary>Filters ({{ scout.refinements.value }} set)</summary>
     <div class="sv-fgrid">
       <p class="tt-muted tt-small" style="margin: 0">
@@ -160,6 +156,13 @@ const properties = defineProps<{ scout: ScoutView }>();
 // on a phone the filters fold away; next to the results they are always open
 const wide = useMediaQuery("(min-width: 901px)");
 const expanded = ref(false);
+
+/** Keeps what the visitor chose on a phone; the panel opening by itself on a wide screen is no choice. */
+const onToggle = (event: Event) => {
+  if (!wide.value) {
+    expanded.value = (event.target as HTMLDetailsElement).open;
+  }
+};
 
 const refine = computed(() => properties.scout.state.value.refine);
 

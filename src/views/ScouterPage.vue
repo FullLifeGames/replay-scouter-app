@@ -186,12 +186,14 @@
 <script setup lang="ts">
 import "@/assets/tournament-teams.css";
 import "@/assets/scouter.css";
+import { scoutingKey } from "@/components/Tournament/scouting";
 import { rememberViewChoice, searchLabel, type ScoutTab } from "@/scout/search";
 import { useScout } from "@/scout/useScout";
 import { loadPlayers } from "@/tournament/files";
 import { buildPlayers, formatCount, toId } from "@/tournament/model";
 
 const scout = useScout();
+provide(scoutingKey, true);
 const state = scout.state;
 const router = useRouter();
 

@@ -1,9 +1,5 @@
 <template>
-  <details
-    class="tt-filters"
-    :open="wide || expanded"
-    @toggle="expanded = ($event.target as HTMLDetailsElement).open"
-  >
+  <details class="tt-filters" :open="wide || expanded" @toggle="onToggle">
     <summary>Filters ({{ countFilters(state) }} set)</summary>
     <div class="tt-stack" style="gap: 14px">
       <div class="tt-field">
@@ -197,6 +193,13 @@ const state = view.state;
 // on a phone the filters fold away; next to the results they are always open
 const wide = useMediaQuery("(min-width: 901px)");
 const expanded = ref(false);
+
+/** Keeps what the visitor chose on a phone; the panel opening by itself on a wide screen is no choice. */
+const onToggle = (event: Event) => {
+  if (!wide.value) {
+    expanded.value = (event.target as HTMLDetailsElement).open;
+  }
+};
 
 const outcomes: [Outcome, string][] = [
   ["any", "Won or lost"],

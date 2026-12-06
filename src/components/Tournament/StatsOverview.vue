@@ -1,7 +1,7 @@
 <template>
   <div v-if="focused === null" class="tt-note">No Teams in this search.</div>
   <div v-else class="tt-stack" style="gap: 14px">
-    <div class="tt-kpis">
+    <div v-if="!scouting" class="tt-kpis">
       <div v-for="[name, value] in figures" :key="name" class="tt-card tt-kpi">
         <span class="tt-label">{{ name }}</span>
         <b>{{ value }}</b>
@@ -68,6 +68,7 @@
 import type { Condition } from "@/tournament/filter";
 import { formatCount, yearOfDay, type GameSide } from "@/tournament/model";
 import { coverage, share, tableKinds, tally } from "@/tournament/statistics";
+import { scoutingKey } from "./scouting";
 
 const properties = defineProps<{ sides: GameSide[] }>();
 
@@ -109,6 +110,9 @@ const percent = (part: number, whole: number) => {
   const value = share(part, whole) * 100;
   return `${value >= 10 ? value.toFixed(0) : value.toFixed(1)}%`;
 };
+
+// the Scouter page shows its own figures above the tables
+const scouting = inject(scoutingKey, false);
 
 const figures = computed(() => {
   const covered = coverage(properties.sides);

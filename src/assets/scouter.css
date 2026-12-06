@@ -11,7 +11,7 @@
 @keyframes sv-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .sv-spin { animation: none; } }
 .sv-dates { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.sv-dates .tt-text { width: auto; }
+.tt .sv-dates input.tt-text { width: auto; flex: 0 1 165px; }
 
 .sv-result { font-size: 20px; }
 .sv-win { font-weight: 700; color: var(--tt-win); }
@@ -23,6 +23,7 @@
 .sv-start h2 { font-size: 28px; margin-bottom: 6px; }
 .sv-startgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px 18px; padding: 14px; border: 1px solid var(--tt-line); border-radius: 10px; background: var(--tt-bg); box-shadow: var(--tt-shadow); }
 .sv-wide { grid-column: 1 / -1; }
+.sv-startgrid > .tt-field { align-content: start; }
 .sv-recent { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
 .sv-recentcard { display: grid; gap: 4px; text-align: left; padding: 10px 12px; color: inherit; }
 .sv-recentcard:hover { border-color: var(--tt-accent); }

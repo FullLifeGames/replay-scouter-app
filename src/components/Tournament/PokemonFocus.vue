@@ -72,7 +72,7 @@
           emit('require', [{ kind: 'pokemon', name, exclude: false }], name)
         "
       >
-        Show its Matches →
+        Show its {{ scouting ? "Games" : "Matches" }} →
       </button>
     </div>
   </div>
@@ -87,6 +87,7 @@ import {
   usageOverTime,
   type Row,
 } from "@/tournament/statistics";
+import { scoutingKey } from "./scouting";
 
 const properties = withDefaults(
   defineProps<{
@@ -97,6 +98,8 @@ const properties = withDefaults(
   }>(),
   { inline: false },
 );
+
+const scouting = inject(scoutingKey, false);
 
 const emit = defineEmits<{
   /** Asks for the Matches of Teams that meet the Conditions; `about` says what they describe. */
