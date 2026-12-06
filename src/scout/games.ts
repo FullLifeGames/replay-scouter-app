@@ -1,0 +1,411 @@
+/**
+ * Read replays as Games of the Tournament model, so that the Tournament Teams components show them: one
+ * Game per replay, without a Tournament, and the sides the search is about. A search for names is about
+ * the sides those names played; a search without names (a Format, pasted replays) is about both sides.
+ */
+import {
+  findSide,
+  mergeTeams,
+  teamKey,
+  type ScoutPokemon,
+  type ScoutSide,
+  type Side,
+} from "@fulllifegames/replay-scout";
+import {
+  buildTeam,
+  monthOfTime,
+  toId,
+  type Faint,
+  type Game,
+  type GameSide,
+  type Match,
+  type MatchSide,
+  type Pokemon,
+  type SideDetails,
+  type Team,
+} from "@/tournament/model";
+import type { TeamUse } from "@/tournament/query";
+import type { ReadReplay } from "./store";
+
+export type Result = "won" | "lost" | "none";
+
+/** A Game seen from one side the search is about. */
+export interface ScoutedGame {
+  replay: ReadReplay;
+  game: Game;
+  /** The side the search is about. */
+  mine: GameSide;
+  /** That side in the log. */
+  side: Side;
+  /** The searched name that played it; null for a side of a search without names. */
+  searched: string | null;
+  /** The Team's key: Format, species, and the leads where the Game had no Team Preview. */
+  teamKey: string;
+  result: Result;
+}
+
+/** Several values the log showed for one slot, as the Tournament model writes them: "Leftovers | Sitrus Berry". */
+const joined = (values: string[]) =>
+  values.length > 0 ? [...new Set(values)].join(" | ") : null;
+
+const toPokemon = (mon: ScoutPokemon): Pokemon => ({
+  name: mon.species,
+  item: joined(mon.items),
+  ability: joined(mon.abilities),
+  tera: joined(mon.teraTypes),
+  moves: [...mon.moves],
+  lead: mon.lead,
+  otherNames: mon.forme && mon.forme !== mon.species ? [mon.forme] : [],
+});
+
+/** A Team as one Game or several showed it, the leads first. */
+export const teamOf = (team: readonly ScoutPokemon[]): Team | null =>
+  team.length > 0
+    ? buildTeam(
+        team
+          .map((mon) => toPokemon(mon))
+          .sort((a, b) => Number(b.lead) - Number(a.lead)),
+      )
+    : null;
+
+const detailsOf = (side: ScoutSide): SideDetails => ({
+  leads: side.team.filter((mon) => mon.lead).map((mon) => mon.species),
+  brought: side.team.filter((mon) => mon.brought).map((mon) => mon.species),
+  tera: side.tera ? { ...side.tera } : null,
+});
+
+const indexOf = (side: Side) => (side === "p1" ? 0 : 1);
+
+/** The sides the search is about: those of the searched names, else (no names, or a pasted replay of others) both. */
+const sidesFor = (
+  replay: ReadReplay,
+  names: string[],
+  pasted: boolean,
+): { side: Side; searched: string | null }[] => {
+  if (names.length > 0) {
+    const found: { side: Side; searched: string | null }[] = [];
+    for (const name of names) {
+      const side = findSide(replay.game, name);
+      if (side && !found.some((entry) => entry.side === side)) {
+        found.push({ side, searched: name });
+      }
+    }
+    if (found.length > 0 || !pasted) {
+      return found;
+    }
+  }
+  return [
+    { side: "p1", searched: null },
+    { side: "p2", searched: null },
+  ];
+};
+
+/**
+ * A read replay as a Game, with the sides the search is about: none when a searched replay has none of
+ * the names (the site found it by an old name the log does not show).
+ */
+export const scoutedGames = (
+  replay: ReadReplay,
+  names: string[],
+  pasted = false,
+): ScoutedGame[] => {
+  const read = replay.game;
+  const sides = [...read.sides].sort(
+    (a, b) => indexOf(a.side) - indexOf(b.side),
+  );
+  const asked = sidesFor(replay, names, pasted);
+  if (asked.length === 0 || sides.length < 2) {
+    return [];
+  }
+
+  const game = {
+    id: replay.id,
+    format: replay.formatId || read.formatId,
+    time: replay.time,
+    decided: read.winner !== null,
+    attributed: true,
+    views: replay.views,
+    rating: Math.max(0, ...sides.map((side) => side.rating ?? 0)),
+    details: {
+      turns: read.turns,
+      end: read.end,
+      teamPreview: read.teamPreview,
+      faints: read.faints.map(
+        (faint): Faint => ({
+          side: indexOf(faint.side) as 0 | 1,
+          pokemon: faint.pokemon,
+          turn: faint.turn,
+        }),
+      ),
+    },
+  } as Game;
+  const gameSides = sides.map(
+    (side) =>
+      ({
+        alt: side.player,
+        team: teamOf(side.team),
+        won: read.winner === side.side,
+        player: { key: toId(side.player), name: side.player },
+        game,
+        details: detailsOf(side),
+        rating: side.rating,
+      }) as GameSide,
+  ) as [GameSide, GameSide];
+  gameSides[0].opponent = gameSides[1];
+  gameSides[1].opponent = gameSides[0];
+  game.sides = gameSides;
+  const first = indexOf(asked[0].side);
+  game.left = gameSides[first];
+  game.right = gameSides[1 - first];
+
+  const matchSide = (side: GameSide): MatchSide => ({
+    player: side.player,
+    alts: [side.alt],
+    teams: side.team ? [side.team] : [],
+    wins: side.won ? 1 : 0,
+  });
+  game.match = {
+    key: replay.id,
+    threadId: 0,
+    thread: null,
+    day: Math.floor(replay.time / 86_400),
+    left: matchSide(game.left),
+    right: matchSide(game.right),
+    games: [game],
+    formats: [game.format],
+    decided: game.decided,
+  } satisfies Match;
+
+  return asked.map(({ side, searched }) => {
+    const mine = gameSides[indexOf(side)];
+    const scoutSide = sides[indexOf(side)];
+    let result: Result = "none";
+    if (mine.won) {
+      result = "won";
+    } else if (mine.opponent.won) {
+      result = "lost";
+    }
+    return {
+      replay,
+      game,
+      mine,
+      side,
+      searched,
+      teamKey: teamKey(read, scoutSide),
+      result,
+    };
+  });
+};
+
+/** The log's view of the side a scouted Game is about. */
+export const scoutSideOf = (scouted: ScoutedGame) =>
+  scouted.replay.game.sides.find((side) => side.side === scouted.side)!;
+
+// ---------------------------------------------------------------- Teams
+
+/** The same Team in several Games: one Team of the Teams tab. */
+export interface ScoutTeam extends TeamUse {
+  key: string;
+  games: ScoutedGame[];
+}
+
+/**
+ * The Teams of the Games: the same six Pokémon in a Format are one Team, and in Games without Team
+ * Preview the lead too. A Team shows everything any of its Games showed. Most Games first.
+ */
+export const teamsOf = (games: ScoutedGame[]): ScoutTeam[] => {
+  const groups = new Map<string, ScoutedGame[]>();
+  for (const scouted of games) {
+    if (scouted.mine.team === null) {
+      continue;
+    }
+    const group = groups.get(scouted.teamKey);
+    if (group) {
+      group.push(scouted);
+    } else {
+      groups.set(scouted.teamKey, [scouted]);
+    }
+  }
+  const teams: ScoutTeam[] = [];
+  for (const [key, members] of groups) {
+    const merged = mergeTeams(
+      members.map((scouted) => scoutSideOf(scouted).team),
+    );
+    teams.push({
+      key,
+      team: teamOf(merged)!,
+      games: members,
+      sides: members.map((scouted) => scouted.mine),
+    });
+  }
+  return teams.sort(
+    (a, b) =>
+      b.games.length - a.games.length ||
+      b.games[0].replay.time - a.games[0].replay.time,
+  );
+};
+
+// ---------------------------------------------------------------- what the profile shows
+
+/** Counted entries, most first. */
+export interface Count {
+  key: string;
+  games: number;
+  won: number;
+  /** Games with a winner. */
+  decided: number;
+}
+
+export const countBy = (
+  games: ScoutedGame[],
+  keysOf: (scouted: ScoutedGame) => string[],
+): Count[] => {
+  const counts = new Map<string, Count>();
+  for (const scouted of games) {
+    for (const key of new Set(keysOf(scouted))) {
+      let count = counts.get(key);
+      if (!count) {
+        count = { key, games: 0, won: 0, decided: 0 };
+        counts.set(key, count);
+      }
+      count.games++;
+      count.won += scouted.result === "won" ? 1 : 0;
+      count.decided += scouted.result === "none" ? 0 : 1;
+    }
+  }
+  return [...counts.values()].sort(
+    (a, b) => b.games - a.games || a.key.localeCompare(b.key),
+  );
+};
+
+export const formatsOf = (games: ScoutedGame[]) =>
+  countBy(games, (scouted) => [scouted.game.format]);
+
+export const opponentsOf = (games: ScoutedGame[]) =>
+  countBy(games, (scouted) => [scouted.mine.opponent.alt]);
+
+export const pokemonOf = (games: ScoutedGame[]) =>
+  countBy(games, (scouted) =>
+    (scouted.mine.team?.pokemon ?? []).map((mon) => mon.name),
+  );
+
+export const leadsOf = (games: ScoutedGame[]) =>
+  countBy(games, (scouted) => {
+    const leads = scouted.mine.details?.leads ?? [];
+    return leads.length > 0 ? [leads.join(" + ")] : [];
+  });
+
+export const terasOf = (games: ScoutedGame[]) =>
+  countBy(games, (scouted) => {
+    const tera = scouted.mine.details?.tera;
+    return tera ? [`${tera.pokemon}: ${tera.type}`] : [];
+  });
+
+export interface Summary {
+  games: number;
+  won: number;
+  lost: number;
+  /** Games that ended by a forfeit. */
+  forfeits: number;
+  averageTurns: number;
+  /** The turn of the side's Terastallization on average, 0 without one. */
+  teraTurn: number;
+  first: number;
+  last: number;
+}
+
+const average = (values: number[]) =>
+  values.length > 0
+    ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length)
+    : 0;
+
+export const summaryOf = (games: ScoutedGame[]): Summary => {
+  const times = games.map((scouted) => scouted.replay.time);
+  return {
+    games: games.length,
+    won: games.filter((scouted) => scouted.result === "won").length,
+    lost: games.filter((scouted) => scouted.result === "lost").length,
+    forfeits: games.filter((scouted) => scouted.game.details?.end === "forfeit")
+      .length,
+    averageTurns: average(
+      games
+        .map((scouted) => scouted.game.details?.turns ?? 0)
+        .filter((turns) => turns > 0),
+    ),
+    teraTurn: average(
+      games.flatMap((scouted) => {
+        const tera = scouted.mine.details?.tera;
+        return tera ? [tera.turn] : [];
+      }),
+    ),
+    first: times.length > 0 ? Math.min(...times) : 0,
+    last: times.length > 0 ? Math.max(...times) : 0,
+  };
+};
+
+/** Games per month, oldest month first, with the months between them that have none. */
+export const monthsOf = (games: ScoutedGame[]): [string, number][] => {
+  const counts = new Map<string, number>();
+  for (const scouted of games) {
+    const month = monthOfTime(scouted.replay.time);
+    counts.set(month, (counts.get(month) ?? 0) + 1);
+  }
+  const months = [...counts.keys()].sort();
+  if (months.length === 0) {
+    return [];
+  }
+  const result: [string, number][] = [];
+  let [year, month] = months[0].split("-").map(Number);
+  const last = months.at(-1)!;
+  for (;;) {
+    const key = `${year}-${String(month).padStart(2, "0")}`;
+    result.push([key, counts.get(key) ?? 0]);
+    if (key >= last) {
+      return result;
+    }
+    month++;
+    if (month > 12) {
+      month = 1;
+      year++;
+    }
+  }
+};
+
+export interface Core {
+  pokemon: string[];
+  /** Games of the Teams that hold it. */
+  games: number;
+  teams: number;
+}
+
+/** Three Pokémon that come back together in different Teams, in the most Teams first. */
+export const coresOf = (teams: ScoutTeam[]): Core[] => {
+  const found = new Map<string, Core>();
+  for (const use of teams) {
+    const names = [...new Set(use.team.pokemon.map((mon) => mon.name))].sort();
+    if (names.length > 6) {
+      continue;
+    }
+    for (let a = 0; a < names.length; a++) {
+      for (let b = a + 1; b < names.length; b++) {
+        for (let c = b + 1; c < names.length; c++) {
+          const key = `${names[a]}|${names[b]}|${names[c]}`;
+          let core = found.get(key);
+          if (!core) {
+            core = {
+              pokemon: [names[a], names[b], names[c]],
+              games: 0,
+              teams: 0,
+            };
+            found.set(key, core);
+          }
+          core.games += use.games.length;
+          core.teams++;
+        }
+      }
+    }
+  }
+  return [...found.values()]
+    .filter((core) => core.teams > 1)
+    .sort((a, b) => b.teams - a.teams || b.games - a.games);
+};

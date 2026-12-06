@@ -91,7 +91,12 @@
           :highlight="view.highlight.value"
           @update:as="(teamsAs) => view.update({ teamsAs })"
         >
-          <template #controls><SortControl /></template>
+          <template #controls
+            ><SortControl
+              :sort="state.sort"
+              :reversed="state.reversed"
+              @update="(sort, reversed) => view.update({ sort, reversed })"
+          /></template>
         </TeamsTab>
         <StatsTab
           v-else

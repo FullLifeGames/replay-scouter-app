@@ -138,7 +138,10 @@ export const gen9ouFile: MatchesFile = {
   // prettier-ignore
   games: [
     // Week 1, Alice against Bob: Alice wins Game 1, Bob Game 2 (sides swapped), Alice the Gen 8 Game
-    ["gen9ou-1", 0, time(20_000), "alice alt", "Bobby", 1, 0, 1, 1, 100, 1500],
+    // Game 1 has its details: 21 turns, Bobby forfeited after losing Dragapult and Gholdengo, Alice's
+    // Kingambit terastallized into Dark on turn 12; the others were not read for them yet
+    ["gen9ou-1", 0, time(20_000), "alice alt", "Bobby", 1, 0, 1, 1, 100, 1500,
+      [21, 2, 1, [[1], [1, 0], [[1, 14]], [0, 0, 12]], [[2], [2, 3], [[3, 9], [2, 14]]]]],
     ["gen9ou-2", 0, time(20_000, 600), "Bobby", "alice alt", 1, 1, 0, 2, 50, 0],
     ["gen8ou-3", 1, time(20_000, 1200), "alice alt", "Bobby", 1, 3, -1, 1, 10, 0],
     // Week 2, Carol against Dave: the collector could not tell the sides

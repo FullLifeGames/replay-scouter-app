@@ -291,3 +291,6 @@ $RECYCLE.BIN/
 .yarn/install-state.gz
 stats.html
 openapi-generator-cli.jar
+
+# the replay-scout package until it is on npm
+!vendor/*.tgz

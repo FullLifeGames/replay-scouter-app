@@ -92,6 +92,8 @@ const tables = [
   kind("moves"),
   kind("moves-by-pokemon"),
   kind("tera"),
+  kind("tera-by-pokemon"),
+  kind("lead-pairs"),
   { id: "time", title: "Usage over time" },
 ];
 

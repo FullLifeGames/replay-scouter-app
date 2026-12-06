@@ -27,7 +27,7 @@ The pairing of two Players in a Tournament Thread, with its winner once it is pl
 _Avoid_: Set, battle, pairing
 
 **Game**:
-One battle of a Match, recorded as one Showdown replay; a best-of-three Match has two or three Games.
+One battle, recorded as one Showdown replay; in a Tournament, part of a Match, and a best-of-three Match has two or three Games.
 _Avoid_: Replay (for the battle itself), battle
 
 ### Players and teams
@@ -41,8 +41,16 @@ A Pokémon Showdown name a Player used for a Game.
 _Avoid_: PS name, username, showdown account
 
 **Team**:
-Six Pokémon brought to one or more Games, with the sets seen for them merged across those Games; in the tournament views the same six brought by different Alts is one Team.
+Six Pokémon brought to one or more Games, with the Sets seen for them merged across those Games: in the tournament views the same six in one Tournament Thread, whichever Alt brought them; in the Scouter the same six in one Format. In a Game without Team Preview the lead is part of the Team too, because it was fixed before the Game rather than chosen in it.
 _Avoid_: Paste, set (for the whole six)
+
+**Lead**:
+A Pokémon on the field when a Game's first turn began.
+_Avoid_: Starter, opener
+
+**Team Preview**:
+Both players seeing each other's six before the first turn, as Showdown shows it from Gen 5 on; without it (Gen 1–4) the lead is part of the Team.
+_Avoid_: Preview (alone), team sheet
 
 **Set**:
 What was seen of one Pokémon on a Team: its item, ability, Tera type and the moves it used.
@@ -61,3 +69,7 @@ _Avoid_: View (for a single one), visualization
 **Classic view**:
 The way the app has shown Teams so far, with one Representation picked at a time; it stays available while the new view is introduced.
 _Avoid_: Old view, legacy view
+
+**Scouting**:
+Reading the Teams and the course of Games from their replays: in the browser for the new Scouter, on the server for the Classic view and the tournament views.
+_Avoid_: Crawling, parsing

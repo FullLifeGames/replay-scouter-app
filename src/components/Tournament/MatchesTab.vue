@@ -1,7 +1,11 @@
 <template>
   <div class="tt-stack">
     <div class="tt-line" style="gap: 10px 16px">
-      <SortControl />
+      <SortControl
+        :sort="state.sort"
+        :reversed="state.reversed"
+        @update="(sort, reversed) => view.update({ sort, reversed })"
+      />
       <div
         v-if="view.tournaments.value.length > 0"
         class="tt-seg"

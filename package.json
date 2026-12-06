@@ -11,6 +11,7 @@
     "coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@fulllifegames/replay-scout": "file:./vendor/fulllifegames-replay-scout-1.2.0.tgz",
     "@pkmn/img": "^0.3.5",
     "@pkmn/mods": "^0.11.2",
     "@pkmn/sets": "^8.0.0",

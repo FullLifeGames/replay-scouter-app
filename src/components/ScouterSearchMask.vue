@@ -1,8 +1,8 @@
 <template>
   <div>
     <p class="fst-italic">
-      Please provide at a minimum a name, a tier or a list of replays (note that
-      private replays will be cached and might appear on the public search).
+      Please provide at a minimum a name, a tier or a list of replays (a private
+      replay needs its full link, password included).
     </p>
     <div>
       <b-form-group

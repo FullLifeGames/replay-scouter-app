@@ -75,23 +75,30 @@ import {
   withoutCondition,
   withToggledCondition,
   type Condition,
+  type Conditions,
 } from "@/tournament/filter";
 import {
   conditionOf,
   conditionSuggestions,
   type Suggestion,
 } from "@/tournament/suggestions";
-import { useTournamentView } from "@/tournament/useTournamentView";
+import type { Carrier, Vocabulary } from "@/tournament/statistics";
 
 const properties = defineProps<{
   id: string;
   label: string;
-  /** The Team the search is about, or the Team on the other side. */
+  /** The Team the search is about, or the Team on the other side: it colours the label. */
   which: "has" | "against";
+  /** The Conditions so far: a Team meets one of the groups. */
+  groups: Conditions;
+  /** What the loaded Teams hold, to suggest from. */
+  vocabulary: Vocabulary;
+  /** What the loaded Teams carried on these Pokémon. */
+  carriersOf: (pokemon: string[]) => Carrier[];
 }>();
 
-const view = useTournamentView();
-const groups = computed(() => view.state.value[properties.which]);
+const emit = defineEmits<{ update: [groups: Conditions] }>();
+
 /** The next pick starts an alternative instead of joining the last group. */
 const alternative = ref(false);
 
@@ -101,37 +108,30 @@ const hasIcon = (condition: Condition) =>
 /** The group the next pick joins; one past the last group starts an alternative. */
 const target = computed(() =>
   alternative.value
-    ? groups.value.length
-    : Math.max(groups.value.length - 1, 0),
+    ? properties.groups.length
+    : Math.max(properties.groups.length - 1, 0),
 );
 
 // what the Pokémon of that group carried is offered tied to them: "Stealth Rock on Garchomp"
 const options = (text: string) =>
   conditionSuggestions(
-    view.vocabulary.value,
+    properties.vocabulary,
     text,
-    view.carriersOf(pokemonOf(groups.value[target.value] ?? [])),
+    properties.carriersOf(pokemonOf(properties.groups[target.value] ?? [])),
   );
 
 const add = (suggestion: Suggestion, exclude: boolean) => {
   const group = target.value;
   alternative.value = false;
-  view.update({
-    [properties.which]: withCondition(
-      groups.value,
-      group,
-      conditionOf(suggestion, exclude),
-    ),
-  });
+  emit(
+    "update",
+    withCondition(properties.groups, group, conditionOf(suggestion, exclude)),
+  );
 };
 
 const toggle = (group: number, index: number) =>
-  view.update({
-    [properties.which]: withToggledCondition(groups.value, group, index),
-  });
+  emit("update", withToggledCondition(properties.groups, group, index));
 
 const remove = (group: number, index: number) =>
-  view.update({
-    [properties.which]: withoutCondition(groups.value, group, index),
-  });
+  emit("update", withoutCondition(properties.groups, group, index));
 </script>

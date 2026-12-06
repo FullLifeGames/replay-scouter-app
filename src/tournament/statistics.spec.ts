@@ -19,10 +19,42 @@ const sides = () => search(decoded(), emptyFilter()).sides;
 
 const kind = (id: string) => tableKinds.find((entry) => entry.id === id)!;
 
-const table = (id: string) => tally(sides(), (team) => kind(id).keysOf(team));
+const table = (id: string) =>
+  tally(sides(), (team, side) => kind(id).keysOf(team, side));
 
 const row = (rows: Row[], key: string) =>
   rows.find((entry) => entry.key === key);
+
+describe("statistics of the Game details", () => {
+  it("counts who terastallized into what, only in Games read for their details", () => {
+    const tera = tally(
+      sides().filter((side) => side.details),
+      (team, side) => kind("tera-by-pokemon").keysOf(team, side),
+    );
+    // Game 1 of Week 1 is the one Game with details: two sides
+    expect(tera.total).toBe(2);
+    expect(tera.rows).toEqual([
+      { key: "Kingambit: Dark", use: 1, wins: 1, decided: 1 },
+    ]);
+    expect(kind("tera-by-pokemon").conditions("Kingambit: Dark")).toEqual([
+      { kind: "tera", name: "Dark", on: "Kingambit", exclude: false },
+    ]);
+    expect(pokemonOfRow(kind("tera-by-pokemon"), "Kingambit: Dark")).toEqual([
+      "Kingambit",
+    ]);
+  });
+
+  it("pairs each side's leads with the opponent's", () => {
+    const pairs = table("lead-pairs");
+    expect(pairs.rows.map((entry) => entry.key).sort()).toEqual([
+      "Gholdengo vs Great Tusk",
+      "Great Tusk vs Gholdengo",
+    ]);
+    expect(kind("lead-pairs").conditions("Great Tusk vs Gholdengo")).toEqual([
+      { kind: "pokemon", name: "Great Tusk", exclude: false },
+    ]);
+  });
+});
 
 describe("statistics tables", () => {
   it("counts every Game a Team was brought to as one use", () => {

@@ -90,7 +90,33 @@ export type GameRow = [
   sideOfPlayerA: number,
   views: number,
   rating: number,
+  details?: DetailsRow,
 ];
+
+/**
+ * The details of a Game, once the collector read its replay with a scouter that reads them:
+ * `[turns, end, team preview, side 1, side 2]`, the end an index into `gameEnds`.
+ */
+export type DetailsRow = [
+  turns: number,
+  end: number,
+  teamPreview: number,
+  side1: SideDetailsRow,
+  side2: SideDetailsRow,
+];
+
+/**
+ * One side of a Game's details, species indices: the leads, the Pokémon brought, the faints with
+ * their turn, then `[species, tera type, turn]` if the side terastallized.
+ */
+export type SideDetailsRow =
+  | [leads: number[], brought: number[], faints: [number, number][]]
+  | [
+      leads: number[],
+      brought: number[],
+      faints: [number, number][],
+      tera: [species: number, tera: number, turn: number],
+    ];
 
 export type MatchRow = [
   thread: number,

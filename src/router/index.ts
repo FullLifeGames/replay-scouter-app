@@ -7,6 +7,7 @@ import HomePage from "@/views/HomePage.vue";
 import TournamentsPage from "@/views/TournamentsPage.vue";
 import SmogonDump from "@/views/SmogonDump.vue";
 import type { EventType, Emitter } from "mitt";
+import { readViewChoice } from "@/scout/search";
 
 export const routes: RouteRecordRaw[] = [
   {
@@ -43,6 +44,12 @@ export const routes: RouteRecordRaw[] = [
     component: () => import("@/views/TournamentTeamsPage.vue"),
   },
   {
+    // The new Scouter, opt-in beside the Classic view at / and /scouter; each links to the other.
+    path: "/replayScouter",
+    name: "ReplayScouter",
+    component: () => import("@/views/ScouterPage.vue"),
+  },
+  {
     path: "/smogonDump",
     name: "SmogonDump",
     // NOTE: you can also apply meta information
@@ -66,6 +73,16 @@ const createCustomRouter = (emitter: Emitter<Record<EventType, unknown>>) => {
   const router = createRouter({
     history: createWebHashHistory(),
     routes,
+  });
+
+  // Who chose the new Scouter gets it for the Classic view's addresses too; its links open the same search.
+  router.beforeEach((to) => {
+    if (
+      (to.path === "/" || to.path === "/scouter") &&
+      readViewChoice() === "new"
+    ) {
+      return { path: "/replayScouter", query: to.query };
+    }
   });
 
   router.beforeEach((to, from, next) => {

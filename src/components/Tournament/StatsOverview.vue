@@ -83,7 +83,7 @@ const chosen = ref<string | null>(null);
 
 const pokemonKind = tableKinds.find((entry) => entry.id === "pokemon")!;
 const pokemon = computed(() =>
-  tally(properties.sides, (team) => pokemonKind.keysOf(team)),
+  tally(properties.sides, (team, side) => pokemonKind.keysOf(team, side)),
 );
 
 const tiles = computed(() => {

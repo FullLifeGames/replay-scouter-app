@@ -35,7 +35,15 @@
         />
       </div>
 
-      <ConditionPicker id="tt-has" label="Team has" which="has" />
+      <ConditionPicker
+        id="tt-has"
+        label="Team has"
+        which="has"
+        :groups="state.has"
+        :vocabulary="view.vocabulary.value"
+        :carriers-of="view.carriersOf"
+        @update="(has) => view.update({ has })"
+      />
 
       <div class="tt-field">
         <span class="tt-label">That Team</span>
@@ -56,6 +64,10 @@
         id="tt-against"
         label="Against a Team with"
         which="against"
+        :groups="state.against"
+        :vocabulary="view.vocabulary.value"
+        :carriers-of="view.carriersOf"
+        @update="(against) => view.update({ against })"
       />
 
       <div class="tt-field">
@@ -75,6 +87,13 @@
             </button>
           </span>
         </div>
+        <RouterLink
+          v-if="state.player && scoutLink"
+          class="tt-small"
+          :to="scoutLink"
+          title="Their Showdown names in the new Replay Scouter"
+          >Scout their public replays</RouterLink
+        >
         <SuggestInput
           v-else
           id="tt-player"
@@ -216,6 +235,15 @@ const removeFormat = (format: string) =>
   view.update({
     formats: state.value.formats.filter((entry) => entry !== format),
   });
+
+/** The Player's Alts in the new Replay Scouter. */
+const scoutLink = computed(() => {
+  const player = view.players.value?.get(state.value.player ?? "");
+  const names = player?.alts.slice(0, 5) ?? [];
+  return names.length > 0
+    ? { path: "/replayScouter", query: { name: names.join(",") } }
+    : null;
+});
 
 const otherAlts = computed(() => {
   const player = view.players.value?.get(state.value.player ?? "");

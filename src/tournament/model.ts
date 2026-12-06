@@ -4,6 +4,7 @@
  * where the collector could not tell which side of a Game a Player played, the Game stays unattributed.
  */
 import type {
+  DetailsRow,
   FormatEntry,
   IndexFile,
   MatchesFile,
@@ -125,7 +126,11 @@ const generationNames = [
  * game ("[Gen 7 Let's Go] OU"), keeps its number: "G7 Let's Go OU".
  */
 export const shortFormatName = (directory: Directory | null, id: string) =>
-  formatName(directory, id)
+  shortenFormatName(formatName(directory, id));
+
+/** "SV OU" for "[Gen 9] OU": see `shortFormatName`. */
+export const shortenFormatName = (name: string) =>
+  name
     .replace(/^\[Gen (\d+)]\s*/, (whole, generation: string) =>
       generationNames[Number(generation)]
         ? `${generationNames[Number(generation)]} `
@@ -241,6 +246,59 @@ export const buildTeam = (pokemon: Pokemon[]): Team => {
   return { pokemon, tokens, signature };
 };
 
+// ---------------------------------------------------------------- Game details
+
+/** How a Game ended: the last Pokémon of a side fainted, a player forfeited or ran out of time, a tie, or no end in the log. */
+export type GameEnd = "unfinished" | "faint" | "forfeit" | "timer" | "tie";
+
+/** The ends by their number in the files. */
+export const gameEnds: GameEnd[] = [
+  "unfinished",
+  "faint",
+  "forfeit",
+  "timer",
+  "tie",
+];
+
+export const endLabels: Record<GameEnd, string> = {
+  unfinished: "no end",
+  faint: "all fainted",
+  forfeit: "forfeit",
+  timer: "timer",
+  tie: "tie",
+};
+
+export interface Tera {
+  pokemon: string;
+  type: string;
+  turn: number;
+}
+
+/** What the log of a Game showed of one side beyond its Team. */
+export interface SideDetails {
+  /** On the field when the first turn began. */
+  leads: string[];
+  /** Sent into battle at least once. */
+  brought: string[];
+  tera: Tera | null;
+}
+
+export interface Faint {
+  /** The side's index in `Game.sides`. */
+  side: 0 | 1;
+  pokemon: string;
+  turn: number;
+}
+
+export interface GameDetails {
+  turns: number;
+  end: GameEnd;
+  /** The players saw both Teams before the first turn: then the lead is a choice, not part of the Team. */
+  teamPreview: boolean;
+  /** Every faint of the Game, in order. */
+  faints: Faint[];
+}
+
 // ---------------------------------------------------------------- Matches and Games
 
 /** One of the two sides of a Game, as the replay shows it. */
@@ -253,6 +311,10 @@ export interface GameSide {
   player: Player | null;
   game: Game;
   opponent: GameSide;
+  /** What the log showed beyond the Team; null when the replay was not read for it yet. */
+  details?: SideDetails | null;
+  /** The rating the log gave this side's player at the start, where it gave one. */
+  rating?: number;
 }
 
 export interface Game {
@@ -268,6 +330,8 @@ export interface Game {
   views: number;
   rating: number;
   sides: [GameSide, GameSide];
+  /** How the Game went; null when the replay was not read for it yet. */
+  details?: GameDetails | null;
   /** The side of the Match's left Player; for a Game that is not attributed, the replay's first side. */
   left: GameSide;
   right: GameSide;
@@ -335,6 +399,47 @@ const pushNew = <T>(list: T[], value: T) => {
   if (!list.includes(value)) {
     list.push(value);
   }
+};
+
+/** Gives the Game and its sides their details from the file, null for a Game the collector did not read for them yet. */
+const decodeDetails = (
+  game: Game,
+  row: DetailsRow | undefined,
+  file: MatchesFile,
+) => {
+  if (!row) {
+    game.details = null;
+    game.sides[0].details = null;
+    game.sides[1].details = null;
+    return;
+  }
+  const [turns, end, teamPreview, ...sides] = row;
+  const species = (index: number) => file.species[index] ?? "";
+  const faints: Faint[] = [];
+  for (const [index, side] of sides.entries()) {
+    const [leads, brought, fainted, tera] = side;
+    game.sides[index].details = {
+      leads: leads.map((pokemon) => species(pokemon)),
+      brought: brought.map((pokemon) => species(pokemon)),
+      tera: tera
+        ? {
+            pokemon: species(tera[0]),
+            type: nameAt(file.teras, tera[1]) ?? "",
+            turn: tera[2],
+          }
+        : null,
+    };
+    for (const [pokemon, turn] of fainted) {
+      faints.push({ side: index as 0 | 1, pokemon: species(pokemon), turn });
+    }
+  }
+  game.details = {
+    turns,
+    end: gameEnds[end] ?? "unfinished",
+    teamPreview: teamPreview === 1,
+    // the file keeps the faints per side; by turn, the first side first within a turn
+    faints: faints.sort((a, b) => a.turn - b.turn),
+  };
 };
 
 /**
@@ -417,6 +522,7 @@ export const decodeMatches = (
         sideOfA,
         views,
         rating,
+        details,
       ] = file.games[gameIndex];
       const attributed = sideOfA === 1 || sideOfA === 2;
       const game = {
@@ -446,6 +552,7 @@ export const decodeMatches = (
       first.opponent = second;
       second.opponent = first;
       game.sides = [first, second];
+      decodeDetails(game, details, file);
       if (attributed) {
         const [ofA, ofB] = sideOfA === 1 ? [first, second] : [second, first];
         for (const [side, matchSide] of [

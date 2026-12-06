@@ -141,6 +141,7 @@
             />
           </div>
         </div>
+        <GameDetails :game="game" :left="game.left" unread />
       </div>
     </div>
   </article>

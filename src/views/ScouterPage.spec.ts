@@ -1,0 +1,229 @@
+import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
+import mitt from "mitt";
+import type { ComponentCustomProperties } from "vue";
+import { createMemoryHistory, createRouter, type Router } from "vue-router";
+import createCustomRouter, { routes } from "@/router";
+import { rememberViewChoice } from "@/scout/search";
+import { replayFile, type Fixture } from "@/scout/testData";
+import ScouterPage from "./ScouterPage.vue";
+
+const day = 86_400;
+
+/** Showdown's replay site: Histriman's two Gen 9 OU replays and one Gen 4 OU replay of starmaster's. */
+const replays: Record<
+  string,
+  { fixture: Fixture; time: number; user: string }
+> = {
+  "gen9ou-2": {
+    fixture: "gen9ou-2661677128",
+    time: 20_000 * day,
+    user: "histriman",
+  },
+  "gen9ou-1": {
+    fixture: "gen9ou-2661677128",
+    time: 19_990 * day,
+    user: "histriman",
+  },
+  "smogtours-gen4ou-973490": {
+    fixture: "smogtours-gen4ou-973490",
+    time: 19_000 * day,
+    user: "starmaster",
+  },
+};
+
+const json = (body: unknown, status = 200) =>
+  Promise.resolve({
+    ok: status === 200,
+    status,
+    json: () => Promise.resolve(body),
+  });
+
+const answer = (url: string) => {
+  const address = new URL(url);
+  if (!address.host.startsWith("replay.")) {
+    // the Tournament data: no Players
+    return json({ v: 1, formats: [], players: [] });
+  }
+  if (address.pathname === "/search.json") {
+    const user = address.searchParams.get("user");
+    const format = address.searchParams.get("format");
+    return json(
+      Object.entries(replays)
+        .filter(
+          ([id, replay]) =>
+            (!user || replay.user === user) && (!format || id.includes(format)),
+        )
+        .map(([id, replay]) => ({
+          id,
+          format: "",
+          uploadtime: replay.time,
+          players: [],
+          rating: null,
+          private: 0,
+          password: null,
+        })),
+    );
+  }
+  const id = address.pathname.slice(1).replace(".json", "");
+  const replay = replays[id];
+  return replay
+    ? json(replayFile(replay.fixture, id, replay.time))
+    : json(null, 404);
+};
+
+/** Lets the downloads finish and the Games read show. */
+const settle = async () => {
+  for (let round = 0; round < 5; round++) {
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(200);
+  }
+};
+
+const textOf = (wrapper: { text: () => string }) =>
+  wrapper.text().replaceAll(/\s+/g, " ");
+
+describe("the Replay Scouter page", () => {
+  let router: Router;
+  let wrapper: VueWrapper;
+
+  const open = async (path: string) => {
+    router = createRouter({ history: createMemoryHistory(), routes });
+    await router.push(path);
+    await router.isReady();
+    wrapper = mount(ScouterPage, {
+      attachTo: document.body,
+      global: {
+        plugins: [router],
+        config: {
+          globalProperties: {
+            emitter: mitt(),
+          } as unknown as ComponentCustomProperties,
+        },
+      },
+    });
+    await settle();
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    localStorage.clear();
+    vi.stubGlobal("fetch", vi.fn(answer));
+  });
+
+  afterEach(() => {
+    wrapper.unmount();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it("starts with every search option and scouts the names typed in", async () => {
+    await open("/replayScouter");
+    expect(wrapper.find(".sv-start").exists()).toBe(true);
+    expect(textOf(wrapper)).toContain("Played between");
+    expect(textOf(wrapper)).toContain("Rated only");
+
+    const input = wrapper.get("#sv-start-search");
+    await input.setValue("Histriman");
+    await input.trigger("keydown", { key: "Enter" });
+    expect(textOf(wrapper.get(".sv-chipbox"))).toContain("Player Histriman");
+    await wrapper.get(".sv-scout").trigger("click");
+    await settle();
+
+    expect(router.currentRoute.value.query).toEqual({ name: "Histriman" });
+    expect(wrapper.findAll(".tt-match")).toHaveLength(2);
+    expect(textOf(wrapper.get(".tt-rhead"))).toContain("2 Games · 1 Team");
+    expect(textOf(wrapper)).toContain("That is all of them.");
+    // the newest first, the searched name on the left, its result in the middle
+    const first = wrapper.get(".tt-match");
+    expect(textOf(first.get(".tt-side"))).toContain(
+      "Histriman · led Grimmsnarl",
+    );
+    expect(textOf(first.get(".tt-score"))).toBe("W");
+    expect(
+      first.findAll(".tt-mmeta > span").map((item) => textOf(item)),
+    ).toEqual(expect.arrayContaining(["6 turns", "forfeit", "rated 1311"]));
+  });
+
+  it("opens a Classic view link and shows its Games, Teams, Stats and Profile", async () => {
+    await open("/replayScouter?name=Histriman&tier=gen9ou");
+    expect(wrapper.findAll(".tt-match")).toHaveLength(2);
+
+    // a Game opens into both Teams and how it went
+    await wrapper.get(".tt-mrow").trigger("click");
+    expect(textOf(wrapper.get(".tt-games"))).toContain(
+      "Histriman led Grimmsnarl",
+    );
+    expect(textOf(wrapper.get(".tt-games"))).toContain("hylyght led Garchomp");
+
+    const tab = async (label: string) => {
+      const button = wrapper
+        .findAll('[role="tab"]')
+        .find((entry) => entry.text() === label)!;
+      await button.trigger("click");
+      await flushPromises();
+    };
+    await tab("Teams");
+    expect(router.currentRoute.value.query.tab).toBe("teams");
+    expect(wrapper.findAll(".tt-teamrow")).toHaveLength(1);
+    expect(textOf(wrapper.get(".tt-teamrow"))).toContain("2 Games, 2–0");
+
+    await tab("Stats");
+    expect(textOf(wrapper.get(".tt-kpis"))).toMatch(/Won\s*100%/);
+
+    await tab("Profile");
+    expect(textOf(wrapper.get(".sv-profile"))).toContain("Histriman");
+    expect(textOf(wrapper.get(".sv-profile"))).toContain("Plays most against");
+  });
+
+  it("filters the Games read at once, without asking Showdown again", async () => {
+    await open("/replayScouter?name=Histriman");
+    const asked = vi.mocked(fetch).mock.calls.length;
+    const lost = wrapper
+      .findAll(".tt-seg button")
+      .find((button) => button.text() === "Lost")!;
+    await lost.trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.query).toEqual({
+      name: "Histriman",
+      res: "lost",
+    });
+    expect(wrapper.findAll(".tt-match")).toHaveLength(0);
+    expect(textOf(wrapper)).toContain("No Games fit the filters.");
+    expect(vi.mocked(fetch).mock.calls.length).toBe(asked);
+  });
+
+  it("reads a search again from the browser's store", async () => {
+    await open("/replayScouter?name=Histriman");
+    wrapper.unmount();
+    vi.mocked(fetch).mockClear();
+    await open("/replayScouter?name=Histriman");
+    expect(wrapper.findAll(".tt-match")).toHaveLength(2);
+    const downloads = vi
+      .mocked(fetch)
+      .mock.calls.map(([url]) => String(url))
+      .filter(
+        (url) =>
+          url.startsWith("https://replay.") && !url.includes("search.json"),
+      );
+    expect(downloads).toEqual([]);
+  });
+});
+
+describe("the choice of the new Scouter", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("leads the Classic view's addresses to the new page, with their search", async () => {
+    const router = createCustomRouter(mitt());
+    rememberViewChoice("new");
+    await router.push("/scouter?name=soulwind&tier=gen9ou");
+    expect(router.currentRoute.value.path).toBe("/replayScouter");
+    expect(router.currentRoute.value.query).toEqual({
+      name: "soulwind",
+      tier: "gen9ou",
+    });
+
+    rememberViewChoice("classic");
+    await router.push("/scouter");
+    expect(router.currentRoute.value.path).toBe("/scouter");
+  });
+});

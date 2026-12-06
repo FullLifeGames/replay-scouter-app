@@ -47,7 +47,9 @@
     <span class="tt-muted tt-small"
       >{{ formatCount(table.rows.length) }} rows over
       {{ formatCount(table.total) }} Teams of the current search; a Team counts
-      once per Game.</span
+      once per Game.<template v-if="definition?.details">
+        Only Games whose replays were read for their details count.</template
+      ></span
     >
 
     <template v-if="asText">
@@ -215,9 +217,13 @@ const counted = computed<Table>(() => {
     return comboTable(properties.sides, size.value, leads.value);
   }
   const kind = definition.value;
-  return kind
-    ? tally(properties.sides, (team) => kind.keysOf(team))
-    : { total: 0, rows: [] };
+  if (!kind) {
+    return { total: 0, rows: [] };
+  }
+  const sides = kind.details
+    ? properties.sides.filter((side) => side.details)
+    : properties.sides;
+  return tally(sides, (team, side) => kind.keysOf(team, side));
 });
 const table = computed<Table>(() => {
   const wanted = toId(rowFilter.value);

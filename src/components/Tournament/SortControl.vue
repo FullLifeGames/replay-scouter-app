@@ -3,12 +3,13 @@
     <label class="tt-label" for="tt-sort">Sort by</label>
     <select
       id="tt-sort"
-      :value="state.sort"
+      :value="sort"
       @change="
-        view.update({
-          sort: ($event.target as HTMLSelectElement).value as SortKey,
-          reversed: false,
-        })
+        emit(
+          'update',
+          ($event.target as HTMLSelectElement).value as SortKey,
+          false,
+        )
       "
     >
       <option v-for="entry in sortKeys" :key="entry.key" :value="entry.key">
@@ -18,22 +19,22 @@
     <button
       type="button"
       class="tt-btn"
-      :aria-pressed="state.reversed"
+      :aria-pressed="reversed"
       title="Turn the order around"
-      @click="view.update({ reversed: !state.reversed })"
+      @click="emit('update', sort, !reversed)"
     >
-      {{ state.reversed ? "↑" : "↓" }} {{ direction }}
+      {{ reversed ? "↑" : "↓" }} {{ direction }}
     </button>
   </span>
 </template>
 
 <script setup lang="ts">
 import { sortKeys, type SortKey } from "@/tournament/filter";
-import { useTournamentView } from "@/tournament/useTournamentView";
 
-/** The one sort key with its direction, shared by the Matches and the Teams tab. */
-const view = useTournamentView();
-const state = view.state;
+/** The one sort key with its direction, shared by the Matches (or Games) and the Teams tab. */
+const properties = defineProps<{ sort: SortKey; reversed: boolean }>();
+
+const emit = defineEmits<{ update: [sort: SortKey, reversed: boolean] }>();
 
 const turned: Record<SortKey, string> = {
   date: "oldest first",
@@ -45,8 +46,8 @@ const turned: Record<SortKey, string> = {
 };
 
 const direction = computed(() =>
-  state.value.reversed
-    ? turned[state.value.sort]
-    : (sortKeys.find((entry) => entry.key === state.value.sort)?.usual ?? ""),
+  properties.reversed
+    ? turned[properties.sort]
+    : (sortKeys.find((entry) => entry.key === properties.sort)?.usual ?? ""),
 );
 </script>

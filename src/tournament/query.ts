@@ -35,7 +35,8 @@ export interface Result {
 
 type Compiled = { token: string; exclude: boolean }[][];
 
-const compile = (conditions: Conditions): Compiled =>
+/** Conditions as tokens to look up, once per search. */
+export const compile = (conditions: Conditions): Compiled =>
   conditions
     .filter((group) => group.length > 0)
     .map((group) =>
@@ -46,7 +47,7 @@ const compile = (conditions: Conditions): Compiled =>
     );
 
 /** A side without a Team meets only Conditions that exclude. */
-const meets = (team: Team | null, conditions: Compiled) =>
+export const meets = (team: Team | null, conditions: Compiled) =>
   conditions.length === 0 ||
   conditions.some((group) =>
     group.every(

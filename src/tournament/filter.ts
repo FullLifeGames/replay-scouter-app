@@ -160,13 +160,14 @@ export const parseCondition = (text: string): Condition | null => {
   return on ? { kind, name: rest, on, exclude } : { kind, name: rest, exclude };
 };
 
-const conditionsText = (conditions: Conditions) =>
+/** Conditions for a URL: "Kingambit,move:Sucker Punch~Gholdengo". */
+export const conditionsText = (conditions: Conditions) =>
   conditions
     .filter((group) => group.length > 0)
     .map((group) => group.map((entry) => conditionText(entry)).join(","))
     .join("~");
 
-const parseConditions = (text: string): Conditions => {
+export const parseConditions = (text: string): Conditions => {
   const groups: Conditions = [];
   for (const part of text.split("~")) {
     const group: Condition[] = [];

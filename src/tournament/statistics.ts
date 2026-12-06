@@ -103,6 +103,9 @@ const comboOrder = (team: Team, leads: boolean) => {
   });
 };
 
+/** A lead pairing is written "A + B vs C + D": the side's leads, then the opponent's. */
+const leadPairSeparator = " vs ";
+
 /** A combo is written "A / B"; with leads marked, "(Lead) A / B". */
 export const comboSeparator = " / ";
 const leadPrefix = "(Lead) ";
@@ -135,7 +138,9 @@ export interface TableKind {
   icons: boolean;
   /** The Pokémon whose share of the table makes sense to ask for, for the "by Pokémon" tables. */
   byPokemon: boolean;
-  keysOf: (team: Team) => string[];
+  /** Counts only sides of Games whose replays were read for their details. */
+  details?: boolean;
+  keysOf: (team: Team, side: GameSide) => string[];
   /** What a Team must have to be counted in the row with this key. */
   conditions: (key: string) => Condition[];
 }
@@ -240,6 +245,44 @@ export const tableKinds: TableKind[] = [
     byPokemon: false,
     keysOf: (team) => team.pokemon.flatMap((mon) => alternatives(mon.tera)),
     conditions: (key) => [has("tera", key)],
+  },
+  {
+    id: "tera-by-pokemon",
+    title: "Tera by Pokémon",
+    label: "Terastallized",
+    file: "terastallization_statistics.csv",
+    icons: true,
+    byPokemon: true,
+    details: true,
+    keysOf: (_, side) => {
+      const tera = side.details?.tera;
+      return tera ? [`${tera.pokemon}: ${tera.type}`] : [];
+    },
+    conditions: (key) => {
+      const { pokemon, value } = splitByPokemon(key);
+      return [has("tera", value, pokemon)];
+    },
+  },
+  {
+    id: "lead-pairs",
+    title: "Lead vs lead",
+    label: "Lead vs Lead",
+    file: "lead_pair_statistics.csv",
+    icons: false,
+    byPokemon: false,
+    details: true,
+    keysOf: (_, side) => {
+      const mine = side.details?.leads ?? [];
+      const theirs = side.opponent.details?.leads ?? [];
+      return mine.length > 0 && theirs.length > 0
+        ? [`${mine.join(" + ")}${leadPairSeparator}${theirs.join(" + ")}`]
+        : [];
+    },
+    conditions: (key) =>
+      key
+        .split(leadPairSeparator)[0]
+        .split(" + ")
+        .map((name) => has("pokemon", name)),
   },
 ];
 

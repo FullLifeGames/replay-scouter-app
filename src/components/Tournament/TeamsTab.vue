@@ -24,8 +24,7 @@
       <span class="tt-muted tt-small">
         {{ formatCount(uses.length) }}
         {{ uses.length === 1 ? "Team" : "Teams" }} in
-        {{ formatCount(gameCount) }} Games. The same Pokémon in one thread are
-        one Team.
+        {{ formatCount(gameCount) }} Games. {{ rule }}
       </span>
     </div>
 
@@ -50,6 +49,12 @@
           <span class="tt-muted tt-small">
             {{ summaryOf(use) }}
           </span>
+          <span
+            v-if="byLead(use)"
+            class="tt-pill"
+            title="No Team Preview: the lead is part of the Team"
+            >by lead</span
+          >
         </div>
         <div v-if="opened.has(use.team)" class="tt-teambody">
           <div class="tt-two">
@@ -57,29 +62,44 @@
               <div class="tt-label">Sets</div>
               <TeamSets :team="use.team" :highlight="highlight" />
             </div>
-            <div>
-              <div class="tt-label">Games</div>
-              <div class="tt-replays">
-                <div v-for="side in use.sides" :key="side.game.id">
-                  <b :class="{ 'tt-wr good': side.won }">{{
-                    side.alt || "?"
-                  }}</b>
-                  vs {{ side.opponent.alt || "?" }}
-                  <span class="tt-muted"
-                    >· {{ resultOf(side) }} · {{ whereOf(side) }}</span
-                  >
-                  <a
-                    :href="replayUrl(side.game.id)"
-                    target="_blank"
-                    rel="noopener"
-                    >Replay ↗</a
-                  >
-                  <a
-                    :href="getAnalyzeLink(replayUrl(side.game.id))"
-                    target="_blank"
-                    rel="noopener"
-                    >Analyze ↗</a
-                  >
+            <div class="tt-stack" style="gap: 10px">
+              <div
+                v-for="block in countsOf(use)"
+                :key="block.label"
+                :aria-label="block.label"
+              >
+                <div class="tt-label">{{ block.label }}</div>
+                <div class="tt-kv">
+                  <div v-for="[name, count] in block.rows" :key="name">
+                    <span>{{ name }}</span
+                    ><span class="tt-muted">{{ count }} of {{ block.of }}</span>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <div class="tt-label">Games</div>
+                <div class="tt-replays">
+                  <div v-for="side in use.sides" :key="side.game.id">
+                    <b :class="{ 'tt-wr good': side.won }">{{
+                      side.alt || "?"
+                    }}</b>
+                    vs {{ side.opponent.alt || "?" }}
+                    <span class="tt-muted"
+                      >· {{ resultOf(side) }} · {{ whereOf(side) }}</span
+                    >
+                    <a
+                      :href="replayUrl(side.game.id)"
+                      target="_blank"
+                      rel="noopener"
+                      >Replay ↗</a
+                    >
+                    <a
+                      :href="getAnalyzeLink(replayUrl(side.game.id))"
+                      target="_blank"
+                      rel="noopener"
+                      >Analyze ↗</a
+                    >
+                  </div>
                 </div>
               </div>
             </div>
@@ -185,8 +205,20 @@ const properties = withDefaults(
     formatName: (id: string) => string;
     highlight?: Highlight;
     step?: number;
+    /** The Teams, when the page groups the sides itself; else the sides' Teams. */
+    teams?: TeamUse[];
+    /** What makes two sides one Team, for the line above the list. */
+    rule?: string;
+    /** Counts the moves of the Team's Games: each side's Team is what its own Game showed. */
+    moveCounts?: boolean;
   }>(),
-  { highlight: undefined, step: 30 },
+  {
+    highlight: undefined,
+    step: 30,
+    teams: undefined,
+    rule: "The same Pokémon in one thread are one Team.",
+    moveCounts: false,
+  },
 );
 
 const emit = defineEmits<{ "update:as": [value: TeamsAs] }>();
@@ -202,14 +234,16 @@ const representations: [TeamsAs, string][] = [
 
 const uses = computed(() =>
   sortTeams(
-    teamsOf(properties.sides),
+    properties.teams ?? teamsOf(properties.sides),
     properties.sort,
     properties.reversed,
     properties.formatName,
   ),
 );
 const gameCount = computed(
-  () => new Set(properties.sides.map((side) => side.game)).size,
+  () =>
+    new Set(uses.value.flatMap((use) => use.sides.map((side) => side.game)))
+      .size,
 );
 
 const shown = ref(properties.step);
@@ -279,6 +313,60 @@ const summaryOf = (use: TeamUse) => {
   ]
     .filter((part) => part !== "")
     .join(" · ");
+};
+
+/** The Team's Games had no Team Preview, so its lead is part of it. */
+const byLead = (use: TeamUse) =>
+  use.sides.some((side) => side.game.details?.teamPreview === false);
+
+/** Counted entries, most first. */
+const counted = (values: string[]): [string, number][] => {
+  const counts = new Map<string, number>();
+  for (const value of values) {
+    counts.set(value, (counts.get(value) ?? 0) + 1);
+  }
+  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+};
+
+/** Leads, Tera and moves with the number of the Team's Games that showed them, where the replays were read for them. */
+const countsOf = (use: TeamUse) => {
+  const read = use.sides.filter((side) => side.details);
+  const blocks = [
+    {
+      label: "Leads",
+      of: read.length,
+      rows: counted(
+        read.flatMap((side) => {
+          const leads = side.details?.leads ?? [];
+          return leads.length > 0 ? [leads.join(" + ")] : [];
+        }),
+      ),
+    },
+    {
+      label: "Tera",
+      of: read.length,
+      rows: counted(
+        read.flatMap((side) => {
+          const tera = side.details?.tera;
+          return tera ? [`${tera.pokemon} → ${tera.type}`] : [];
+        }),
+      ),
+    },
+  ];
+  if (properties.moveCounts) {
+    blocks.push({
+      label: "Moves seen",
+      of: use.sides.length,
+      rows: counted(
+        use.sides.flatMap((side) =>
+          (side.team?.pokemon ?? []).flatMap((mon) =>
+            mon.moves.map((move) => `${mon.name}: ${move}`),
+          ),
+        ),
+      ),
+    });
+  }
+  return blocks.filter((block) => block.rows.length > 0);
 };
 
 const copy = (value: string) => {

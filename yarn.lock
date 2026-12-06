@@ -535,6 +535,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@fulllifegames/replay-scout@file:./vendor/fulllifegames-replay-scout-1.2.0.tgz::locator=root-workspace-0b6124%40workspace%3A.":
+  version: 1.2.0
+  resolution: "@fulllifegames/replay-scout@file:./vendor/fulllifegames-replay-scout-1.2.0.tgz#./vendor/fulllifegames-replay-scout-1.2.0.tgz::hash=7dd482&locator=root-workspace-0b6124%40workspace%3A."
+  checksum: 10/f99a28a6d78d4eeafdb0a5267e9fe1ad4a743a2cb8592c7c07416e4d52d70239626e77980b680432550f435a1820af85a9d9841e32f06c8371464ac0228d3c29
+  languageName: node
+  linkType: hard
+
 "@gar/promisify@npm:^1.0.1":
   version: 1.1.2
   resolution: "@gar/promisify@npm:1.1.2"
@@ -5278,6 +5285,7 @@ __metadata:
   dependencies:
     "@eslint/eslintrc": "npm:^3.1.0"
     "@eslint/js": "npm:^9.9.0"
+    "@fulllifegames/replay-scout": "file:./vendor/fulllifegames-replay-scout-1.2.0.tgz"
     "@iconify/json": "npm:^2.2.235"
     "@pkmn/dex": "npm:^0.11.2"
     "@pkmn/img": "npm:^0.3.5"

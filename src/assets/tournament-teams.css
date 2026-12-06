@@ -221,3 +221,13 @@ table.tt-st tr.detail td { background: var(--tt-bg2); }
 .tt-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
 .tt-replays { display: grid; gap: 3px; font-size: 12.5px; }
 .tt-replays a { margin-left: 8px; white-space: nowrap; }
+
+/* Game details: turns, end, leads, Terastallization and faints, read from the replay */
+.tt-gdetails { display: grid; gap: 4px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--tt-line); }
+.tt-flag { color: var(--tt-lose); }
+.tt-tera { display: inline-flex; align-items: center; gap: 3px; }
+.tt-pi.tt-mini { width: 24px !important; height: 20px !important; margin: -4px 0; }
+.tt-faints { display: inline-flex; flex-wrap: wrap; gap: 4px 8px; vertical-align: middle; }
+.tt-faints span { display: inline-flex; align-items: center; gap: 2px; border-radius: 6px; padding: 0 6px 0 0; }
+.tt-faints .left { background: color-mix(in srgb, var(--tt-lose) 14%, transparent); }
+.tt-faints .right { background: color-mix(in srgb, var(--tt-win) 14%, transparent); }

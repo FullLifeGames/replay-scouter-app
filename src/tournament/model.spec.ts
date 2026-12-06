@@ -147,6 +147,33 @@ describe("decoding Matches", () => {
     expect(weekOne.games[2].right.team).toBeNull();
   });
 
+  it("reads a Game's details where the collector has them", () => {
+    const [week1] = decoded();
+    const [first, second] = week1.games;
+    expect(first.details).toEqual({
+      turns: 21,
+      end: "forfeit",
+      teamPreview: true,
+      faints: [
+        { side: 1, pokemon: "Dragapult", turn: 9 },
+        { side: 0, pokemon: "Great Tusk", turn: 14 },
+        { side: 1, pokemon: "Gholdengo", turn: 14 },
+      ],
+    });
+    expect(first.sides[0].details).toEqual({
+      leads: ["Great Tusk"],
+      brought: ["Great Tusk", "Kingambit"],
+      tera: { pokemon: "Kingambit", type: "Dark", turn: 12 },
+    });
+    expect(first.sides[1].details).toEqual({
+      leads: ["Gholdengo"],
+      brought: ["Gholdengo", "Dragapult"],
+      tera: null,
+    });
+    expect(second.details).toBeNull();
+    expect(second.sides.map((side) => side.details)).toEqual([null, null]);
+  });
+
   it("leaves a Game unattributed when the collector could not tell the sides", () => {
     const carolDave = decoded()[1];
     const [game] = carolDave.games;
