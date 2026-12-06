@@ -53,7 +53,7 @@
 .sv-apeak { fill: var(--tt-fg); font-weight: 600; }
 .sv-abar { fill: var(--tt-accent); }
 .sv-abar.on { opacity: .72; }
-.sv-aband { fill: var(--tt-accent-soft); }
+.sv-aband { fill: color-mix(in srgb, var(--tt-accent) 13%, transparent); }
 .sv-ahit { fill: transparent; }
 .sv-atip { position: absolute; top: -6px; transform: translate(-50%, -100%); display: grid; justify-items: center; gap: 1px; padding: 4px 9px; border: 1px solid var(--tt-line); border-radius: 6px; background: var(--tt-bg); box-shadow: 0 2px 8px rgb(0 0 0 / 12%); font-size: 12px; white-space: nowrap; pointer-events: none; z-index: 2; }
 .sv-atip b { font-size: 13px; }
