@@ -48,6 +48,7 @@
       </button>
     </div>
     <TeamList v-else-if="scout.tab.value === 'teams'" :teams="scout.teams.value" :highlight="highlight" />
+    <ProfileCard v-else-if="scout.tab.value === 'profile'" :scout="scout" />
     <StatsPanel v-else :games="scout.shown.value" @require="scout.require" />
   </section>
 </template>
@@ -58,16 +59,23 @@ import type { Highlight } from "@/tournament/useTournamentView";
 import { dateOf } from "../mock";
 import type { MockScout, Tab } from "../useMockScout";
 import GameCard from "./GameCard.vue";
+import ProfileCard from "./ProfileCard.vue";
 import StatsPanel from "./StatsPanel.vue";
 import TeamList from "./TeamList.vue";
 
-const properties = withDefaults(defineProps<{ scout: MockScout; hideHead?: boolean }>(), { hideHead: false });
+const properties = withDefaults(defineProps<{ scout: MockScout; hideHead?: boolean; withProfile?: boolean }>(), {
+  hideHead: false,
+  withProfile: false,
+});
 
-const tabs: [Tab, string][] = [
+const tabs = computed<[Tab, string][]>(() => [
   ["games", "Games"],
   ["teams", "Teams"],
   ["stats", "Stats"],
-];
+  ...(properties.withProfile && properties.scout.searched.value?.names.length === 1
+    ? ([["profile", "Profile"]] as [Tab, string][])
+    : []),
+]);
 const limit = ref(50);
 
 const title = computed(() => properties.scout.searched.value?.names.join(" + ") || "Scouted Games");

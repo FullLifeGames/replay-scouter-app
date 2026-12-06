@@ -12,9 +12,9 @@
           <span class="kind">Format</span> {{ shortFormat(format) }}
           <button type="button" :aria-label="`Remove ${format}`" @click.stop="remove(scout.formats, format)">×</button>
         </span>
-        <span v-for="link in links" :key="link" class="tt-chip text on">
+        <span v-for="link in scout.links.value" :key="link" class="tt-chip text on">
           <span class="kind">Replay</span> {{ link }}
-          <button type="button" @click.stop="links = links.filter((other) => other !== link)">×</button>
+          <button type="button" @click.stop="remove(scout.links, link)">×</button>
         </span>
         <div class="tt-suggest sv-grow">
           <input
@@ -46,7 +46,7 @@
         v-if="!scout.loading.value"
         type="button"
         class="tt-btn primary sv-scout"
-        :disabled="scout.names.value.length === 0 && scout.formats.value.length === 0 && links.length === 0"
+        :disabled="scout.names.value.length === 0 && scout.formats.value.length === 0 && scout.links.value.length === 0"
         @click="go"
       >
         Scout
@@ -77,7 +77,6 @@ const emit = defineEmits<{ scouted: [] }>();
 
 const input = ref<HTMLInputElement>();
 const text = ref("");
-const links = ref<string[]>([]);
 
 const remove = (list: { value: string[] }, value: string) => {
   list.value = list.value.filter((other) => other !== value);
@@ -148,7 +147,9 @@ const paste = (event: ClipboardEvent) => {
   const found = pasted.match(/replay\.pokemonshowdown\.com\/[\w-]+/g);
   if (found) {
     event.preventDefault();
-    links.value = [...new Set([...links.value, ...found.map((link) => link.split("/").pop() ?? link)])];
+    properties.scout.links.value = [
+      ...new Set([...properties.scout.links.value, ...found.map((link) => link.split("/").pop() ?? link)]),
+    ];
   }
 };
 </script>

@@ -2,9 +2,9 @@
 // 200 at a time, as the real page would read them from Showdown; every other filter works on what is loaded.
 import type { Condition } from "@/tournament/filter";
 import { token, toId, type Team } from "@/tournament/model";
-import { scouted, teamsOf, type ScoutGame } from "./mock";
+import { formatsOf, scouted, teamsOf, type ScoutGame } from "./mock";
 
-export type Tab = "games" | "teams" | "stats";
+export type Tab = "games" | "teams" | "stats" | "profile";
 export type Outcome = "any" | "won" | "lost";
 export type Ended = "any" | "faint" | "forfeit" | "timer";
 export type Rated = "any" | "rated" | "unrated";
@@ -21,7 +21,10 @@ export const useMockScout = (startName = "", startFormats: string[] = []) => {
   // what a search asks Showdown for
   const names = ref<string[]>(startName ? [startName] : []);
   const formats = ref<string[]>(startFormats);
-  const searched = ref<{ names: string[]; formats: string[] } | null>(null);
+  const links = ref<string[]>([]);
+  const since = ref("");
+  const until = ref("");
+  const searched = ref<{ names: string[]; formats: string[]; links: string[]; since: string; until: string } | null>(null);
 
   // loading, as the real page would do it
   const target = ref(0);
@@ -33,9 +36,12 @@ export const useMockScout = (startName = "", startFormats: string[] = []) => {
       return [];
     }
     const wanted = searched.value.formats;
+    const from = searched.value.since ? Date.parse(searched.value.since) / 1000 : 0;
+    const to = searched.value.until ? Date.parse(searched.value.until) / 1000 + 86_400 : Infinity;
     return searched.value.names
       .flatMap((name) => scouted[toId(name)] ?? [])
       .filter((game) => wanted.length === 0 || wanted.includes(game.raw.formatid))
+      .filter((game) => game.raw.uploadtime >= from && game.raw.uploadtime < to)
       .sort((a, b) => b.raw.uploadtime - a.raw.uploadtime);
   });
 
@@ -53,7 +59,14 @@ export const useMockScout = (startName = "", startFormats: string[] = []) => {
   };
 
   const scout = () => {
-    searched.value = { names: [...names.value], formats: [...formats.value] };
+    searched.value = {
+      names: [...names.value],
+      formats: [...formats.value],
+      links: [...links.value],
+      since: since.value,
+      until: until.value,
+    };
+    formatOrder.value = [];
     loaded.value = 0;
     target.value = pageSize;
     run();
@@ -73,6 +86,18 @@ export const useMockScout = (startName = "", startFormats: string[] = []) => {
   onBeforeUnmount(() => clearInterval(timer));
 
   const games = computed(() => available.value.slice(0, loaded.value));
+
+  /** The Formats of the results in a fixed order: set when the first page is read, later ones added at the end. */
+  const formatOrder = ref<string[]>([]);
+  watch(loading, (now) => {
+    if (!now && games.value.length > 0) {
+      const known = new Set(formatOrder.value);
+      formatOrder.value = [
+        ...formatOrder.value,
+        ...formatsOf(games.value).map((row) => row.key).filter((format) => !known.has(format)),
+      ];
+    }
+  });
   const older = computed(() => available.value.length - loaded.value);
 
   // refinements: instant, on the loaded Games
@@ -127,7 +152,11 @@ export const useMockScout = (startName = "", startFormats: string[] = []) => {
   return {
     names,
     formats,
+    links,
+    since,
+    until,
     searched,
+    formatOrder,
     scout,
     loadOlder,
     loadAll,

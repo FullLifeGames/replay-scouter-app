@@ -5,6 +5,9 @@
     <div class="sv-fgrid">
     <div class="tt-field">
       <span class="tt-label">Formats in the results</span>
+      <div v-if="formats.length === 0 && scout.loading.value" class="tt-muted tt-small">
+        The Formats show once the first Games are read.
+      </div>
       <div class="tt-chips">
         <button
           v-for="row in formats.slice(0, bar ? 6 : 12)"
@@ -81,7 +84,10 @@
 import { formatsOf, opponents, shortFormat } from "../mock";
 import type { Ended, MockScout, Outcome, Rated } from "../useMockScout";
 
-const properties = withDefaults(defineProps<{ scout: MockScout; bar?: boolean }>(), { bar: false });
+const properties = withDefaults(defineProps<{ scout: MockScout; bar?: boolean; stable?: boolean }>(), {
+  bar: false,
+  stable: false,
+});
 
 const phone = window.matchMedia("(max-width: 900px)").matches;
 
@@ -89,7 +95,14 @@ const outcomes: [Outcome, string][] = [["any", "Any"], ["won", "Won"], ["lost", 
 const ends: [Ended, string][] = [["any", "Any"], ["faint", "All fainted"], ["forfeit", "Forfeit"], ["timer", "Timer"]];
 const rateds: [Rated, string][] = [["any", "Any"], ["rated", "Rated"], ["unrated", "Unrated"]];
 
-const formats = computed(() => formatsOf(properties.scout.games.value));
+const formats = computed(() => {
+  const rows = formatsOf(properties.scout.games.value);
+  if (!properties.stable) {
+    return rows;
+  }
+  const byKey = new Map(rows.map((row) => [row.key, row]));
+  return properties.scout.formatOrder.value.flatMap((format) => byKey.get(format) ?? []);
+});
 const opponentRows = computed(() => opponents(properties.scout.games.value).slice(0, 200));
 const namesOf = (side: "mineRaw" | "theirsRaw") =>
   [...new Set(properties.scout.games.value.flatMap((game) => game[side].team.map((mon) => mon.species)))].sort();

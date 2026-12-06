@@ -2,6 +2,10 @@
 <template>
   <div class="tt-stack" style="gap: 8px">
     <div class="tt-line">
+      <label class="tt-small sv-switchline">
+        <input v-model="repeated" type="checkbox" /> Only Teams brought more than once
+        <span class="tt-muted">({{ properties.teams.filter((use) => use.games.length > 1).length }})</span>
+      </label>
       <span class="tt-muted tt-small">
         {{ teams.length }} {{ teams.length === 1 ? "Team" : "Teams" }} in {{ gameCount }} Games. The same six Pokémon are one
         Team; in Games without Team Preview (Gen 1–4) the lead is part of it.
@@ -77,6 +81,9 @@ import { dateOf, endLabel, shortFormat, type TeamUse } from "../mock";
 
 const properties = defineProps<{ teams: TeamUse[]; highlight?: Highlight }>();
 
+const repeated = ref(false);
+const teams = computed(() => (repeated.value ? properties.teams.filter((use) => use.games.length > 1) : properties.teams));
+
 const limit = ref(30);
 const opened = ref(new Set<string>());
 const toggle = (key: string) => {
@@ -86,5 +93,5 @@ const toggle = (key: string) => {
   }
   opened.value = next;
 };
-const gameCount = computed(() => properties.teams.reduce((sum, use) => sum + use.games.length, 0));
+const gameCount = computed(() => teams.value.reduce((sum, use) => sum + use.games.length, 0));
 </script>

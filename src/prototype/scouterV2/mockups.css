@@ -71,3 +71,13 @@
   .sv-vs { grid-template-columns: 1fr; }
   .sv-cols { grid-template-columns: 1fr; }
 }
+
+.sv-start { max-width: 900px; margin: 28px auto 0; display: grid; gap: 14px; }
+.sv-start h2 { font-size: 28px; margin-bottom: 6px; }
+.sv-startgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px 18px; padding: 14px; border: 1px solid var(--tt-line); border-radius: 10px; background: var(--tt-bg); box-shadow: var(--tt-shadow); }
+.sv-wide { grid-column: 1 / -1; }
+.sv-dates { display: flex; gap: 6px; align-items: center; }
+.sv-switchline { display: inline-flex; gap: 6px; align-items: center; }
+.sv-pgrid.two { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+button.sv-ptile { cursor: pointer; }
+button.sv-ptile:hover { border-color: var(--tt-accent); }
