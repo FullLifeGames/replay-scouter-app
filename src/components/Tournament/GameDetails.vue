@@ -42,10 +42,7 @@
       </span>
     </div>
   </div>
-  <div v-else-if="unread" class="tt-muted tt-small">
-    Details not read yet: the collector reads this replay again in one of the
-    next nights.
-  </div>
+  <div v-else-if="unread" class="tt-muted tt-small">Details not read yet.</div>
 </template>
 
 <script setup lang="ts">
