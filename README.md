@@ -38,7 +38,13 @@ It started as a UI wrapper for the [Showdown Replay Scouter API](https://github.
 
 The Classic view's parameters (`tier`, `opponent`, `minimum`, `maximum`, `replays`) are read too, so old links still open.
 
+## Preview and production
+
+Every push to `master` goes to GitHub Pages, https://fulllifegames.github.io/replay-scouter-app/ ([pages.yml](./.github/workflows/pages.yml)), for a last look. Production, https://fulllifegames.com/Tools/ReplayScouter/, is a separate deploy of a `master` commit once that commit is approved. The Tournament Teams pages on the preview read their files from fulllifegames.com, which has to allow the preview's origin (`Access-Control-Allow-Origin`) for them to load.
+
 ## Project setup
+
+Node 24 (`.nvmrc`) and the Yarn release in `.yarn/releases`.
 ```
 yarn install
 ```
