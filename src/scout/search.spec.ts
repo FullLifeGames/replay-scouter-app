@@ -6,7 +6,10 @@ import {
   recentLimit,
   rememberSearch,
   rememberViewChoice,
+  removeRecentSearch,
+  sameSearch,
   searchLabel,
+  toClassicQuery,
   toScoutQuery,
   type ScoutState,
 } from "./search";
@@ -23,6 +26,7 @@ describe("the page in its URL", () => {
         until: "2026-06-30",
       },
       refine: {
+        text: "kingambit vs tusk",
         formats: ["gen9ou"],
         players: ["vk"],
         opponent: "starmaster",
@@ -41,8 +45,11 @@ describe("the page in its URL", () => {
         outcome: "lost",
         ended: "forfeit",
         rated: "rated",
+        source: "smogtours",
+        minRating: 1600,
+        month: "2026-05",
       },
-      tab: "teams",
+      tab: "games",
       sort: "rating",
       reversed: true,
       teamsAs: "text",
@@ -54,14 +61,20 @@ describe("the page in its URL", () => {
     expect(query).toMatchObject({
       name: "soulwind,vk",
       format: "gen9ou",
+      q: "kingambit vs tusk",
       has: "Kingambit,move:Sucker Punch@Kingambit",
       vs: "-Great Tusk",
       rated: "1",
+      src: "smogtours",
+      minr: "1600",
+      mo: "2026-05",
+      tab: "games",
     });
     expect(parseScoutState(query)).toEqual(state);
   });
 
-  it("leaves the defaults out", () => {
+  it("leaves the defaults out and defaults to Teams", () => {
+    expect(defaultScoutState().tab).toBe("teams");
     expect(toScoutQuery(defaultScoutState())).toEqual({});
     expect(parseScoutState({})).toEqual(defaultScoutState());
   });
@@ -73,6 +86,7 @@ describe("the page in its URL", () => {
       opponent: "vk",
       replays: [
         "https://replay.pokemonshowdown.com/gen9ou-2301234567",
+        "https://psim.us/r/gen9ou-2301234568",
         "not a replay",
       ],
       minimum: "2025-01-01T00:00:00.000Z",
@@ -82,12 +96,55 @@ describe("the page in its URL", () => {
     expect(state.search).toEqual({
       names: ["fulllifegames", "fulllifegamer"],
       formats: ["gen9ou", "gen9uu"],
-      replays: ["gen9ou-2301234567"],
+      replays: ["gen9ou-2301234567", "gen9ou-2301234568"],
       since: "2025-01-01",
       until: "2025-12-31",
     });
     expect(state.refine.opponent).toBe("vk");
     expect(state.tab).toBe("games");
+  });
+
+  it("preserves the search when switching back to Classic view", () => {
+    expect(
+      toClassicQuery(
+        {
+          names: ["soulwind"],
+          formats: ["gen9ou"],
+          replays: ["gen9ou-12345"],
+          since: "2026-01-01",
+          until: "2026-02-01",
+        },
+        { ...defaultScoutState().refine, opponent: "vk" },
+      ),
+    ).toEqual({
+      name: "soulwind",
+      tier: "gen9ou",
+      replays: "https://replay.pokemonshowdown.com/gen9ou-12345",
+      minimum: "2026-01-01",
+      maximum: "2026-02-01",
+      opponent: "vk",
+    });
+  });
+
+  it("compares searches independently of chip ordering", () => {
+    expect(
+      sameSearch(
+        {
+          names: ["Soul Wind", "vk"],
+          formats: ["gen9ou", "gen8ou"],
+          replays: [],
+          since: "",
+          until: "",
+        },
+        {
+          names: ["vk", "soulwind"],
+          formats: ["gen8ou", "gen9ou"],
+          replays: [],
+          since: "",
+          until: "",
+        },
+      ),
+    ).toBe(true);
   });
 
   it("opens an old link to the Teams' table as the list", () => {
@@ -126,7 +183,7 @@ const search = (name: string) => ({
 describe("recent searches", () => {
   beforeEach(() => localStorage.clear());
 
-  it("keeps the last ten, the newest first, each search once", () => {
+  it("keeps the last ten, the newest first, each search once, and supports removing one", () => {
     for (let index = 0; index < 12; index++) {
       rememberSearch({
         search: search(`p${index}`),
@@ -156,6 +213,11 @@ describe("recent searches", () => {
       "p2",
     ]);
     expect(recent[0]).toMatchObject({ games: 3, team: ["Kingambit"] });
+
+    removeRecentSearch(search("p5"));
+    expect(readRecent().map((entry) => entry.search.names[0])).not.toContain(
+      "p5",
+    );
   });
 
   it("starts empty, also from a broken entry", () => {
@@ -168,11 +230,11 @@ describe("recent searches", () => {
 describe("the choice between the Classic view and the new Scouter", () => {
   beforeEach(() => localStorage.clear());
 
-  it("is the Classic view until the new one is chosen", () => {
-    expect(readViewChoice()).toBe("classic");
-    rememberViewChoice("new");
+  it("defaults to the new Scouter unless the Classic view is chosen", () => {
     expect(readViewChoice()).toBe("new");
     rememberViewChoice("classic");
     expect(readViewChoice()).toBe("classic");
+    rememberViewChoice("new");
+    expect(readViewChoice()).toBe("new");
   });
 });

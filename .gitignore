@@ -294,3 +294,6 @@ openapi-generator-cli.jar
 
 # the replay-scout package until it is on npm
 !vendor/*.tgz
+
+# real Showdown replay logs used by scout specs
+!src/scout/fixtures/*.log

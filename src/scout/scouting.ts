@@ -3,8 +3,9 @@
  * the replays behind them, read with `@fulllifegames/replay-scout`. Replays read before come from the
  * store; the rest are downloaded, four at a time.
  */
-import { readGame } from "@fulllifegames/replay-scout";
+import { readGame, type ScoutGame } from "@fulllifegames/replay-scout";
 import { toId } from "@/tournament/model";
+import type { ReplayParser } from "./parser";
 import type { Search } from "./search";
 import {
   isAbort,
@@ -69,30 +70,39 @@ export interface Scouting {
   more: () => boolean;
 }
 
-export const readReplay = (file: ReplayFile, id: string): ReadReplay => ({
+export const readReplay = (
+  file: ReplayFile,
+  id: string,
+  parsedGame?: ScoutGame,
+): ReadReplay => ({
   id,
   formatId: file.formatid,
   formatName: file.format,
   time: file.uploadtime,
   views: Number(file.views) || 0,
-  game: readGame(file.log),
+  rating: file.rating ?? null,
+  game: parsedGame ?? readGame(file.log),
 });
 
 export const createScouting = (
   search: Search,
   downloader: Downloader,
   store: ReplayStore,
+  parse?: ReplayParser,
 ): Scouting => {
   const until =
     search.until === "" ? undefined : startOf(search.until) + 86_400;
   const since = search.since === "" ? 0 : startOf(search.since);
-  const streams: Stream[] = queriesOf(search).map((query) => ({
-    query: until === undefined ? query : { ...query, before: until },
-    waiting: [],
-    done: false,
-  }));
-  const taken = new Set<string>();
-  let pasted = [...search.replays];
+  const invertedDates = until !== undefined && since >= until;
+  const streams: Stream[] = invertedDates
+    ? []
+    : queriesOf(search).map((query) => ({
+        query: until === undefined ? query : { ...query, before: until },
+        waiting: [],
+        done: false,
+      }));
+  const taken = new Set<string>(search.replays);
+  let pasted = [...new Set(search.replays)];
 
   const fill = async (stream: Stream, signal?: AbortSignal) => {
     const page =
@@ -103,7 +113,12 @@ export const createScouting = (
     if (page.length <= searchPageSize || own.length === 0) {
       stream.done = true;
     } else {
-      stream.query = { ...stream.query, before: own.at(-1)!.uploadtime };
+      const boundary = own.at(-1)!.uploadtime;
+      // Preserve a 51st entry sharing the exact same upload second before stepping `before` below it
+      if (page[searchPageSize] && page[searchPageSize].uploadtime === boundary) {
+        stream.waiting.push(page[searchPageSize]);
+      }
+      stream.query = { ...stream.query, before: boundary };
     }
   };
 
@@ -154,8 +169,9 @@ export const createScouting = (
     const progress: Progress = { asked: 0, read: 0, downloaded: 0, failed: 0 };
     const links = pasted;
     pasted = [];
+    const pastedSet = new Set(links);
     const found = await entries(count, signal);
-    const ids = [...links, ...found.map((entry) => entry.id)];
+    const ids = [...new Set([...links, ...found.map((entry) => entry.id)])];
     progress.asked = ids.length;
     onProgress({ ...progress });
 
@@ -175,42 +191,63 @@ export const createScouting = (
     for (const id of ids) {
       const replay = stored.get(id);
       if (replay) {
-        handOver(replay, links.includes(id));
+        handOver(replay, pastedSet.has(id));
       }
     }
+
     const missing = ids.filter((id) => !stored.has(id));
-    await Promise.all(
-      missing.map(async (id) => {
-        try {
-          const file = await downloader.json<ReplayFile>(
-            replayJsonUrl(id),
-            signal,
-          );
-          if (!file?.log) {
+    // Child AbortController stops every sibling download immediately if one request hits a fatal ShowdownError
+    const batch = new AbortController();
+    const relayAbort = () => batch.abort();
+    if (signal?.aborted) {
+      batch.abort();
+    } else {
+      signal?.addEventListener("abort", relayAbort, { once: true });
+    }
+
+    try {
+      await Promise.all(
+        missing.map(async (id) => {
+          try {
+            const file = await downloader.json<ReplayFile>(
+              replayJsonUrl(id),
+              batch.signal,
+            );
+            if (!file?.log) {
+              progress.failed++;
+              onProgress({ ...progress });
+              return;
+            }
+            const parsed = parse ? await parse(file.log) : readGame(file.log);
+            if (batch.signal.aborted) {
+              return;
+            }
+            const replay = readReplay(file, id, parsed);
+            progress.downloaded++;
+            fresh.push(replay);
+            if (fresh.length >= 25) {
+              await flush();
+            }
+            handOver(replay, pastedSet.has(id));
+          } catch (error) {
+            if (isAbort(error) || batch.signal.aborted) {
+              return;
+            }
+            if (error instanceof Error && error.name === "ShowdownError") {
+              batch.abort();
+              throw error;
+            }
+            // the reader could not make sense of this log
             progress.failed++;
             onProgress({ ...progress });
-            return;
           }
-          const replay = readReplay(file, id);
-          progress.downloaded++;
-          fresh.push(replay);
-          if (fresh.length >= 25) {
-            await flush();
-          }
-          handOver(replay, links.includes(id));
-        } catch (error) {
-          if (isAbort(error)) {
-            return;
-          }
-          if (error instanceof Error && error.name === "ShowdownError") {
-            throw error;
-          }
-          // the reader could not make sense of this log
-          progress.failed++;
-          onProgress({ ...progress });
-        }
-      }),
-    ).finally(flush);
+        }),
+      );
+    } finally {
+      signal?.removeEventListener("abort", relayAbort);
+      await flush();
+      await store.trim?.();
+    }
     return progress.read;
   };
 

@@ -1,8 +1,10 @@
 <template>
   <div>
     <p class="small text-end mb-2">
-      <a :href="newScouter" @click.prevent="tryNew">Try the new Scouter</a>:
-      both Teams of each Game, how it went, and results while they load.
+      <a :href="newScouter" @click.prevent="tryNew"
+        >Switch to the new Replay Scouter</a
+      >: Teams first, both sides of each Game, live streaming, and player
+      profiles.
     </p>
     <b-collapse id="collapse-search" v-model="showSearch">
       <ScouterSearchMask @scouting="scouting" />

@@ -7,6 +7,7 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    ActiveFiltersBar: typeof import('./components/Tournament/ActiveFiltersBar.vue')['default']
     BAccordion: typeof import('bootstrap-vue-next')['BAccordion']
     BAccordionItem: typeof import('bootstrap-vue-next')['BAccordionItem']
     BButton: typeof import('bootstrap-vue-next')['BButton']
@@ -107,6 +108,7 @@ declare module 'vue' {
     TournamentSearchBox: typeof import('./components/Tournament/TournamentSearchBox.vue')['default']
     TournamentSearchMask: typeof import('./components/TournamentSearchMask.vue')['default']
     TournamentsTab: typeof import('./components/Tournament/TournamentsTab.vue')['default']
+    UndoToast: typeof import('./components/Tournament/UndoToast.vue')['default']
     UsageChart: typeof import('./components/Tournament/UsageChart.vue')['default']
     UsageOverTime: typeof import('./components/Tournament/UsageOverTime.vue')['default']
     VisualRepresentation: typeof import('./components/Representation/VisualRepresentation.vue')['default']

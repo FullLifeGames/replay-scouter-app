@@ -1,7 +1,8 @@
 /**
  * The state of the Scouter page, all of it in the URL: what a search asks Showdown for (names, Formats,
  * replays, dates) and how the loaded Games are filtered and shown. Links of the Classic view
- * (`?name=…&tier=…&replays=…`) open the same search here.
+ * (`?name=…&tier=…&replays=…`) open the same search here, and Teams is the default tab just like the
+ * Classic Replay Scouter.
  */
 import {
   conditionsText,
@@ -28,10 +29,13 @@ export interface Search {
 
 export type Ended = "any" | "faint" | "forfeit" | "timer";
 export type Rated = "any" | "rated" | "unrated";
-export type ScoutTab = "games" | "teams" | "stats" | "profile";
+export type ReplaySource = "any" | "smogtours" | "ladder";
+export type ScoutTab = "teams" | "games" | "stats" | "profile";
 
 /** What filters the loaded Games at once, without a request. */
 export interface Refinements {
+  /** Instant free-text query across Pokémon, moves, items, abilities, opponent ("vs", "-"). */
+  text: string;
   /** Formats among the results. */
   formats: string[];
   /** Searched names, when several were searched. */
@@ -43,6 +47,12 @@ export interface Refinements {
   outcome: Outcome;
   ended: Ended;
   rated: Rated;
+  /** Server source: SmogTours tournament server or regular Showdown ladder. */
+  source: ReplaySource;
+  /** Minimum match ELO rating (0 = any). */
+  minRating: number;
+  /** Single month filter ("2026-11") set by clicking the Profile activity chart, or "". */
+  month: string;
 }
 
 export interface ScoutState {
@@ -50,7 +60,8 @@ export interface ScoutState {
   search: Search | null;
   refine: Refinements;
   tab: ScoutTab;
-  sort: SortKey;
+  /** Explicit sort chosen by the visitor; null uses each tab's natural default (Teams: games, Games: date). */
+  sort: SortKey | null;
   reversed: boolean;
   teamsAs: TeamsAs;
   /** Only Teams brought to more than one Game. */
@@ -58,6 +69,34 @@ export interface ScoutState {
   statsFormat: string | null;
   statsTable: string;
 }
+
+export const gameSortKeys: SortKey[] = [
+  "date",
+  "rating",
+  "turns",
+  "format",
+  "player",
+  "views",
+];
+export const teamSortKeys: SortKey[] = [
+  "games",
+  "date",
+  "winrate",
+  "rating",
+  "format",
+  "player",
+];
+
+export const defaultSortFor = (tab: ScoutTab): SortKey =>
+  tab === "teams" ? "games" : "date";
+
+export const effectiveSortFor = (state: ScoutState, tab: ScoutTab): SortKey => {
+  const allowed = tab === "teams" ? teamSortKeys : gameSortKeys;
+  if (state.sort !== null && allowed.includes(state.sort)) {
+    return state.sort;
+  }
+  return defaultSortFor(tab);
+};
 
 export const emptySearch = (): Search => ({
   names: [],
@@ -68,6 +107,7 @@ export const emptySearch = (): Search => ({
 });
 
 export const emptyRefinements = (): Refinements => ({
+  text: "",
   formats: [],
   players: [],
   opponent: "",
@@ -76,13 +116,16 @@ export const emptyRefinements = (): Refinements => ({
   outcome: "any",
   ended: "any",
   rated: "any",
+  source: "any",
+  minRating: 0,
+  month: "",
 });
 
 export const defaultScoutState = (): ScoutState => ({
   search: null,
   refine: emptyRefinements(),
-  tab: "games",
-  sort: "date",
+  tab: "teams",
+  sort: null,
   reversed: false,
   teamsAs: "list",
   repeated: false,
@@ -96,10 +139,36 @@ export const canSearch = (search: Search) =>
   search.formats.length > 0 ||
   search.replays.length > 0;
 
-export const sameSearch = (a: Search | null, b: Search | null) =>
-  JSON.stringify(a) === JSON.stringify(b);
+const normalizedList = (items: string[]) =>
+  items.map((item) => toId(item)).sort();
+
+const normalizedRaw = (items: string[]) =>
+  items.map((item) => item.trim().toLowerCase()).sort();
+
+const sameArray = (left: string[], right: string[]) =>
+  left.length === right.length &&
+  left.every((value, index) => value === right[index]);
+
+/** Order-insensitive search equality so "a + b" and "b + a" count as the same search. */
+export const sameSearch = (a: Search | null, b: Search | null): boolean => {
+  if (a === b) {
+    return true;
+  }
+  if (a === null || b === null) {
+    return false;
+  }
+  if (a.since !== b.since || a.until !== b.until) {
+    return false;
+  }
+  return (
+    sameArray(normalizedList(a.names), normalizedList(b.names)) &&
+    sameArray(normalizedList(a.formats), normalizedList(b.formats)) &&
+    sameArray(normalizedRaw(a.replays), normalizedRaw(b.replays))
+  );
+};
 
 export const countRefinements = (refine: Refinements) =>
+  (refine.text.trim() ? 1 : 0) +
   refine.formats.length +
   refine.players.length +
   (refine.opponent.trim() ? 1 : 0) +
@@ -107,7 +176,10 @@ export const countRefinements = (refine: Refinements) =>
   refine.against.flat().length +
   (refine.outcome === "any" ? 0 : 1) +
   (refine.ended === "any" ? 0 : 1) +
-  (refine.rated === "any" ? 0 : 1);
+  (refine.rated === "any" ? 0 : 1) +
+  (refine.source === "any" ? 0 : 1) +
+  (refine.minRating > 0 ? 1 : 0) +
+  (refine.month ? 1 : 0);
 
 // ---------------------------------------------------------------- the URL
 
@@ -120,7 +192,7 @@ const values = (value: unknown): string[] =>
 
 const first = (value: unknown) => values(value)[0] ?? "";
 
-/** The parameter as it stands, commas included: Conditions use them. */
+/** The parameter as it stands, commas included: Conditions and free text use them. */
 const whole = (value: unknown) => {
   const entry = Array.isArray(value) ? value[0] : value;
   return typeof entry === "string" ? entry : "";
@@ -134,10 +206,16 @@ const day = (text: string) => {
   return match ? match[1] : "";
 };
 
-const tabs = new Set<ScoutTab>(["games", "teams", "stats", "profile"]);
+const monthValue = (text: string) => {
+  const match = /^(\d{4}-\d{2})$/.exec(text.trim());
+  return match ? match[1] : "";
+};
+
+const tabs = new Set<ScoutTab>(["teams", "games", "stats", "profile"]);
 // an old link's "table" opens the list
 const teamsAsValues = new Set<TeamsAs>(["list", "text", "json"]);
 const ends = new Set<Ended>(["faint", "forfeit", "timer"]);
+const sources = new Set<ReplaySource>(["smogtours", "ladder"]);
 
 /** The state a URL query describes, the Classic view's parameters included. */
 export const parseScoutState = (query: Record<string, unknown>): ScoutState => {
@@ -158,6 +236,7 @@ export const parseScoutState = (query: Record<string, unknown>): ScoutState => {
   state.search = canSearch(search) ? search : null;
 
   const refine = state.refine;
+  refine.text = whole(query.q).trim();
   refine.formats = unique(values(query.in).map((id) => toId(id)));
   refine.players = unique(values(query.pl));
   refine.opponent = first(query.opp) || first(query.opponent);
@@ -175,6 +254,15 @@ export const parseScoutState = (query: Record<string, unknown>): ScoutState => {
   if (rated === "1" || rated === "0") {
     refine.rated = rated === "1" ? "rated" : "unrated";
   }
+  const source = first(query.src) as ReplaySource;
+  if (sources.has(source)) {
+    refine.source = source;
+  }
+  const minRating = Number.parseInt(first(query.minr), 10);
+  if (Number.isInteger(minRating) && minRating > 0) {
+    refine.minRating = minRating;
+  }
+  refine.month = monthValue(first(query.mo));
 
   const tab = first(query.tab) as ScoutTab;
   if (tabs.has(tab)) {
@@ -215,6 +303,7 @@ export const toScoutQuery = (state: ScoutState): Record<string, string> => {
     set("to", search.until);
   }
   const refine = state.refine;
+  set("q", refine.text.trim());
   set("in", refine.formats.join(","));
   set("pl", refine.players.join(","));
   set("opp", refine.opponent.trim());
@@ -225,13 +314,52 @@ export const toScoutQuery = (state: ScoutState): Record<string, string> => {
   if (refine.rated !== "any") {
     query.rated = refine.rated === "rated" ? "1" : "0";
   }
-  set("tab", state.tab, "games");
-  set("sort", state.sort, "date");
+  set("src", refine.source, "any");
+  if (refine.minRating > 0) {
+    query.minr = String(refine.minRating);
+  }
+  set("mo", refine.month);
+  set("tab", state.tab, "teams");
+  if (state.sort !== null) {
+    query.sort = state.sort;
+  }
   set("rev", state.reversed ? "1" : "");
   set("as", state.teamsAs, "list");
   set("rep", state.repeated ? "1" : "");
   set("sf", state.statsFormat);
   set("st", state.statsTable, "overview");
+  return query;
+};
+
+/** Converts the current v2 search back into Classic view query parameters so switching views keeps the search. */
+export const toClassicQuery = (
+  search: Search | null,
+  refine: Refinements,
+): Record<string, string> => {
+  if (!search) {
+    return {};
+  }
+  const query: Record<string, string> = {};
+  if (search.names.length > 0) {
+    query.name = search.names.join(",");
+  }
+  if (search.formats.length > 0) {
+    query.tier = search.formats.join(",");
+  }
+  if (search.replays.length > 0) {
+    query.replays = search.replays
+      .map((id) => `https://replay.pokemonshowdown.com/${id}`)
+      .join(",");
+  }
+  if (search.since) {
+    query.minimum = search.since;
+  }
+  if (search.until) {
+    query.maximum = search.until;
+  }
+  if (refine.opponent.trim()) {
+    query.opponent = refine.opponent.trim();
+  }
   return query;
 };
 
@@ -244,6 +372,8 @@ export interface RecentSearch {
   games: number;
   /** The Pokémon of the Team brought most, for the card. */
   team: string[];
+  won?: number;
+  lost?: number;
 }
 
 export const recentKey = "scouter.recent";
@@ -260,12 +390,7 @@ export const readRecent = (): RecentSearch[] => {
   }
 };
 
-/** Puts a search first among the recent ones; the same search earlier is replaced. */
-export const rememberSearch = (entry: RecentSearch) => {
-  const list = [
-    entry,
-    ...readRecent().filter((other) => !sameSearch(other.search, entry.search)),
-  ].slice(0, recentLimit);
+const writeRecent = (list: RecentSearch[]) => {
   try {
     localStorage.setItem(recentKey, JSON.stringify(list));
   } catch {
@@ -273,6 +398,24 @@ export const rememberSearch = (entry: RecentSearch) => {
   }
   return list;
 };
+
+/** Puts a search first among the recent ones; the same search earlier is replaced. */
+export const rememberSearch = (entry: RecentSearch) =>
+  writeRecent(
+    [
+      entry,
+      ...readRecent().filter((other) => !sameSearch(other.search, entry.search)),
+    ].slice(0, recentLimit),
+  );
+
+/** Removes one search from the recent list. */
+export const removeRecentSearch = (target: Search) =>
+  writeRecent(
+    readRecent().filter((other) => !sameSearch(other.search, target)),
+  );
+
+/** Clears all recent searches. */
+export const clearRecentSearches = () => writeRecent([]);
 
 /** "soulwind + vk · Gen 9 OU", for a recent search's card and the page's heading. */
 export const searchLabel = (
@@ -297,9 +440,11 @@ export type ViewChoice = "classic" | "new";
 
 export const readViewChoice = (): ViewChoice => {
   try {
-    return localStorage.getItem(viewChoiceKey) === "new" ? "new" : "classic";
+    return localStorage.getItem(viewChoiceKey) === "classic"
+      ? "classic"
+      : "new";
   } catch {
-    return "classic";
+    return "new";
   }
 };
 
@@ -307,6 +452,6 @@ export const rememberViewChoice = (choice: ViewChoice) => {
   try {
     localStorage.setItem(viewChoiceKey, choice);
   } catch {
-    // no storage: the navbar's page stays the Classic view
+    // no storage: falls back to the default new Scouter view
   }
 };

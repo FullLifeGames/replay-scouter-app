@@ -51,8 +51,11 @@ describe("statistics of the Game details", () => {
       "Great Tusk vs Gholdengo",
     ]);
     expect(kind("lead-pairs").conditions("Great Tusk vs Gholdengo")).toEqual([
-      { kind: "pokemon", name: "Great Tusk", exclude: false },
+      { kind: "lead", name: "Great Tusk", exclude: false },
     ]);
+    expect(
+      kind("lead-pairs").againstConditions!("Great Tusk vs Gholdengo"),
+    ).toEqual([{ kind: "lead", name: "Gholdengo", exclude: false }]);
   });
 });
 

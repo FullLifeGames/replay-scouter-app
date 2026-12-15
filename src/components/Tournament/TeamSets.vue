@@ -20,9 +20,27 @@
           {{ " " }}<span class="tt-pill">Tera {{ seen(mon.tera) }}</span>
         </template>
         <template v-if="mon.lead">
-          {{ " " }}<span class="tt-pill">Lead</span>
+          {{ " " }}<span class="tt-pill official">Lead</span>
         </template>
-        <div class="mv">{{ mon.moves.join(", ") || "no moves seen" }}</div>
+        <div v-if="mon.moves.length > 0 && hasCounts" class="tt-movepills">
+          <span
+            v-for="move in mon.moves"
+            :key="move"
+            class="tt-movepill"
+            :title="moveCountTitle(mon.name, move)"
+          >
+            {{ move
+            }}<span
+              v-if="moveCount(mon.name, move) > 0 && gameCount > 1"
+              class="tt-muted"
+            >
+              {{ moveCount(mon.name, move) }}/{{ gameCount }}</span
+            >
+          </span>
+        </div>
+        <div v-else class="mv">
+          {{ mon.moves.join(" · ") || "no moves seen" }}
+        </div>
       </div>
     </div>
   </div>
@@ -42,13 +60,36 @@ const properties = withDefaults(
     mirror?: boolean;
     /** The Format the Team played; a posted Set's Tera type shows only where the Format has Tera. */
     format?: string;
+    /** Per-Pokémon move observation counts across a merged Team's Games. */
+    moveCounts?: Map<string, Map<string, number>>;
+    /** Total Games of the merged Team, for "4/5" badges alongside moves. */
+    gameCount?: number;
   }>(),
-  { highlight: undefined, mirror: false, format: undefined },
+  {
+    highlight: undefined,
+    mirror: false,
+    format: undefined,
+    moveCounts: undefined,
+    gameCount: 0,
+  },
 );
 
 const teraShown = computed(
   () => properties.format === undefined || allowsTera(properties.format),
 );
+const hasCounts = computed(
+  () => (properties.moveCounts?.size ?? 0) > 0 && properties.gameCount > 1,
+);
+
+const moveCount = (pokemon: string, move: string) =>
+  properties.moveCounts?.get(pokemon)?.get(move) ?? 0;
+
+const moveCountTitle = (pokemon: string, move: string) => {
+  const seenCount = moveCount(pokemon, move);
+  return seenCount > 0 && properties.gameCount > 1
+    ? `Seen in ${seenCount} of ${properties.gameCount} Games`
+    : undefined;
+};
 
 /** "Leftovers or Black Sludge" when the scouter saw both in different Games. */
 const seen = (value: string) => alternatives(value).join(" or ");

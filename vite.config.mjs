@@ -222,6 +222,7 @@ const config = defineConfig({
   test: {
     globals: true,
     environment: "jsdom",
+    setupFiles: ["./src/testSetup.ts"],
     reporters: "dot",
     deps: {
       inline: ["vue"],

@@ -2,9 +2,18 @@
   <details class="tt-filters" :open="wide || expanded" @toggle="onToggle">
     <summary>Filters ({{ scout.refinements.value }} set)</summary>
     <div class="sv-fgrid">
-      <p class="tt-muted tt-small" style="margin: 0">
-        These filter the Games read so far, at once.
-      </p>
+      <div class="tt-field">
+        <label class="tt-label" for="sv-quick">Quick filter</label>
+        <input
+          id="sv-quick"
+          class="tt-text"
+          :value="quickText"
+          placeholder='kingambit, vs tusk, -stall…'
+          autocomplete="off"
+          @input="onQuickInput"
+        />
+      </div>
+
       <div class="tt-field">
         <span class="tt-label">Formats in the results</span>
         <div
@@ -38,9 +47,9 @@
             :key="name"
             type="button"
             class="tt-chip text"
-            :class="{ on: refine.players.includes(name) }"
-            :aria-pressed="refine.players.includes(name)"
-            @click="toggle('players', name)"
+            :class="{ on: playerActive(name) }"
+            :aria-pressed="playerActive(name)"
+            @click="togglePlayer(name)"
           >
             {{ name }}
           </button>
@@ -84,34 +93,59 @@
 
       <div class="tt-field">
         <label class="tt-label" for="sv-opponent">Opponent</label>
-        <input
+        <div v-if="refine.opponent" class="tt-chips">
+          <span class="tt-chip text on">
+            {{ refine.opponent }}
+            <button
+              type="button"
+              :aria-label="`Remove opponent ${refine.opponent}`"
+              @click="scout.refine({ opponent: '' })"
+            >
+              ×
+            </button>
+          </span>
+        </div>
+        <SuggestInput
+          v-else
           id="sv-opponent"
-          class="tt-text"
-          list="sv-opponents"
+          free-text
+          :model-value="refine.opponent"
           placeholder="Any opponent"
-          :value="refine.opponent"
-          @input="
-            scout.refine({
-              opponent: ($event.target as HTMLInputElement).value,
-            })
-          "
+          :options="opponentOptions"
+          @update:model-value="onOpponentTyped"
+          @submit="(value) => scout.refine({ opponent: value.trim() })"
+          @pick="(suggestion) => scout.refine({ opponent: suggestion.value })"
         />
-        <datalist id="sv-opponents">
-          <option v-for="row in opponents" :key="row.key" :value="row.key" />
-        </datalist>
       </div>
 
-      <div class="tt-field">
-        <span class="tt-label">Ended by</span>
+      <div v-if="hasBothSources" class="tt-field">
+        <span class="tt-label">Server</span>
         <div class="tt-seg">
           <button
-            v-for="[value, label] in ends"
+            v-for="[value, label] in sources"
             :key="value"
             type="button"
-            :class="{ on: refine.ended === value }"
-            @click="scout.refine({ ended: value })"
+            :class="{ on: refine.source === value }"
+            @click="scout.refine({ source: value })"
           >
             {{ label }}
+          </button>
+        </div>
+      </div>
+
+      <div v-if="hasRatedGames" class="tt-field">
+        <span class="tt-label">Minimum ELO</span>
+        <div class="tt-chips">
+          <button
+            v-for="stop in ratingStops"
+            :key="stop"
+            type="button"
+            class="tt-chip text"
+            :class="{ on: refine.minRating === stop }"
+            :aria-pressed="refine.minRating === stop"
+            @click="scout.refine({ minRating: stop })"
+          >
+            {{ stop === 0 ? "Any" : `${stop}+` }}
           </button>
         </div>
       </div>
@@ -145,11 +179,12 @@
 </template>
 
 <script setup lang="ts">
-import { opponentsOf } from "@/scout/games";
-import type { Ended, Rated } from "@/scout/search";
+import { isSmogTours, opponentsOf } from "@/scout/games";
+import type { Rated, ReplaySource } from "@/scout/search";
 import type { ScoutView } from "@/scout/useScout";
 import type { Outcome } from "@/tournament/filter";
-import { formatCount } from "@/tournament/model";
+import { formatCount, toId } from "@/tournament/model";
+import type { Suggestion } from "@/tournament/suggestions";
 
 const properties = defineProps<{ scout: ScoutView }>();
 
@@ -166,22 +201,52 @@ const onToggle = (event: Event) => {
 
 const refine = computed(() => properties.scout.state.value.refine);
 
+const quickText = ref(refine.value.text);
+let quickTimer: ReturnType<typeof setTimeout> | undefined;
+watch(
+  () => refine.value.text,
+  (value) => {
+    if (value !== quickText.value.trim()) {
+      quickText.value = value;
+    }
+  },
+);
+const onQuickInput = (event: Event) => {
+  quickText.value = (event.target as HTMLInputElement).value;
+  clearTimeout(quickTimer);
+  quickTimer = setTimeout(() => {
+    properties.scout.refine({ text: quickText.value.trim() });
+  }, 180);
+};
+
+let opponentTimer: ReturnType<typeof setTimeout> | undefined;
+const onOpponentTyped = (value: string) => {
+  clearTimeout(opponentTimer);
+  opponentTimer = setTimeout(() => {
+    properties.scout.refine({ opponent: value.trim() });
+  }, 180);
+};
+onBeforeUnmount(() => {
+  clearTimeout(quickTimer);
+  clearTimeout(opponentTimer);
+});
+
 const outcomes: [Outcome, string][] = [
   ["any", "Won or lost"],
   ["won", "Won"],
   ["lost", "Lost"],
-];
-const ends: [Ended, string][] = [
-  ["any", "Any"],
-  ["faint", "All fainted"],
-  ["forfeit", "Forfeit"],
-  ["timer", "Timer"],
 ];
 const rateds: [Rated, string][] = [
   ["any", "Any"],
   ["rated", "Rated"],
   ["unrated", "Unrated"],
 ];
+const sources: [ReplaySource, string][] = [
+  ["any", "All"],
+  ["smogtours", "SmogTours"],
+  ["ladder", "Showdown"],
+];
+const ratingStops = [0, 1400, 1600, 1800];
 
 /** The Formats in the order the first page set: chips that keep their place while more Games load. */
 const formatRows = computed(() => {
@@ -205,11 +270,58 @@ const searchedNames = computed(
   () => properties.scout.state.value.search?.names ?? [],
 );
 
-const opponents = computed(() =>
-  opponentsOf(properties.scout.loaded.value).slice(0, 200),
+const hasRatedGames = computed(() =>
+  properties.scout.loaded.value.some((scouted) => scouted.game.rating > 0),
 );
 
-const toggle = (key: "formats" | "players", value: string) => {
+const hasBothSources = computed(() => {
+  let tour = false;
+  let regular = false;
+  for (const scouted of properties.scout.loaded.value) {
+    if (isSmogTours(scouted.game.id)) {
+      tour = true;
+    } else {
+      regular = true;
+    }
+    if (tour && regular) {
+      return true;
+    }
+  }
+  return false;
+});
+
+const opponents = computed(() =>
+  opponentsOf(properties.scout.loaded.value).slice(0, 120),
+);
+
+const opponentOptions = (text: string): Suggestion[] => {
+  const wanted = toId(text);
+  return opponents.value
+    .filter((row) => wanted === "" || toId(row.key).includes(wanted))
+    .slice(0, 20)
+    .map((row) => ({
+      kind: "player",
+      value: row.key,
+      label: row.key,
+      detail: row.decided > 0 ? `${row.won}–${row.decided - row.won}` : undefined,
+      count: row.games,
+    }));
+};
+
+const playerActive = (name: string) =>
+  refine.value.players.some((other) => toId(other) === toId(name));
+
+const togglePlayer = (name: string) => {
+  const id = toId(name);
+  const chosen = refine.value.players;
+  properties.scout.refine({
+    players: chosen.some((other) => toId(other) === id)
+      ? chosen.filter((other) => toId(other) !== id)
+      : [...chosen, name],
+  });
+};
+
+const toggle = (key: "formats", value: string) => {
   const chosen = refine.value[key];
   properties.scout.refine({
     [key]: chosen.includes(value)

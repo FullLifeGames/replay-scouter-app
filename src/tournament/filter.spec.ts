@@ -227,6 +227,9 @@ describe("replay links", () => {
     expect(
       replayIdOf("replay.pokemonshowdown.com/smogtours-gen7ou-848706.json?p2"),
     ).toBe("smogtours-gen7ou-848706");
+    expect(replayIdOf("https://psim.us/r/gen9ou-2301234567")).toBe(
+      "gen9ou-2301234567",
+    );
     expect(replayIdOf("gen9ou-2301234567-abc123pw")).toBe(
       "gen9ou-2301234567-abc123pw",
     );

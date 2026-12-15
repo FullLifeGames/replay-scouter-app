@@ -4,9 +4,7 @@
       <span
         >{{ details.turns }} {{ details.turns === 1 ? "turn" : "turns" }}</span
       >
-      <span :class="{ 'tt-flag': details.end !== 'faint' }">{{
-        endLabels[details.end]
-      }}</span>
+      <span class="tt-muted">{{ endLabels[details.end] }}</span>
       <span
         v-if="!details.teamPreview"
         title="No Team Preview: the lead is part of the Team"
@@ -42,23 +40,17 @@
       </span>
     </div>
   </div>
-  <div v-else-if="unread" class="tt-muted tt-small">Details not read yet.</div>
 </template>
 
 <script setup lang="ts">
 import { endLabels, type Game, type GameSide } from "@/tournament/model";
 
 /** How a Game went, as its log showed it: turns, the end, the leads, Terastallization and the faints. */
-const properties = withDefaults(
-  defineProps<{
-    game: Game;
-    /** The side shown on the left; its faints are marked as such. */
-    left: GameSide;
-    /** Says so when the Game has no details yet. */
-    unread?: boolean;
-  }>(),
-  { unread: false },
-);
+const properties = defineProps<{
+  game: Game;
+  /** The side shown on the left; its faints are marked as such. */
+  left: GameSide;
+}>();
 
 const details = computed(() => properties.game.details ?? null);
 const ordered = computed(() => [properties.left, properties.left.opponent]);

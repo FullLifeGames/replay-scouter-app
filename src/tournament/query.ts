@@ -144,7 +144,7 @@ const sideText = (side: GameSide) =>
  * A side meets the text when it, its Game, Match or Tournament shows every word for the side and none
  * it leaves out, and the other side shows every word after "vs" and none it leaves out there.
  */
-const meetsText = (side: GameSide, query: TextQuery) => {
+export const meetsText = (side: GameSide, query: TextQuery) => {
   if (query.mine.length > 0) {
     const own = matchText(side.game.match) + side.game.format + sideText(side);
     if (query.mine.some((word) => own.includes(word.id) === word.exclude)) {
@@ -293,6 +293,9 @@ interface Sortable {
   games: number;
   rating: number;
   views: number;
+  turns: number;
+  /** Win rate in [0, 1], or -1 when there are no decided Games. */
+  winrate: number;
 }
 
 const compare = (key: SortKey, a: Sortable, b: Sortable) => {
@@ -312,6 +315,12 @@ const compare = (key: SortKey, a: Sortable, b: Sortable) => {
     case "views": {
       return b.views - a.views;
     }
+    case "turns": {
+      return b.turns - a.turns;
+    }
+    case "winrate": {
+      return b.winrate - a.winrate;
+    }
     default: {
       return 0;
     }
@@ -328,9 +337,22 @@ const sorted = <T>(
   return entries
     .map((entry) => ({ entry, sortable: describe(entry) }))
     .sort((a, b) => {
+      // Unrated Games (rating 0) or Teams without decided Games stay at the bottom either way
+      if (key === "rating" && (a.sortable.rating === 0) !== (b.sortable.rating === 0)) {
+        return a.sortable.rating === 0 ? 1 : -1;
+      }
+      if (key === "winrate" && (a.sortable.winrate < 0) !== (b.sortable.winrate < 0)) {
+        return a.sortable.winrate < 0 ? 1 : -1;
+      }
       const byKey = compare(key, a.sortable, b.sortable);
       if (byKey !== 0) {
         return direction * byKey;
+      }
+      if (key === "winrate") {
+        const byGames = b.sortable.games - a.sortable.games;
+        if (byGames !== 0) {
+          return byGames;
+        }
       }
       const byDate =
         b.sortable.day - a.sortable.day || b.sortable.time - a.sortable.time;
@@ -364,6 +386,8 @@ export const sortMatches = (
         games: games.length,
         rating: highest(games, (game) => game.rating),
         views: total(games, (game) => game.views),
+        turns: highest(games, (game) => game.details?.turns ?? 0),
+        winrate: -1,
       };
     },
     key,
@@ -374,9 +398,25 @@ export const sortMatches = (
 
 /** A Team with the sides of the search that brought it. */
 export interface TeamUse {
+  /** Optional stable identity across re-merges (e.g. Scouter's teamKey). */
+  key?: string;
   team: Team;
   sides: GameSide[];
 }
+
+/** A stable key for a TeamUse that survives set-merging updates. */
+export const teamUseKey = (use: TeamUse) => {
+  if (use.key) {
+    return use.key;
+  }
+  const format = use.sides[0]?.game.format ?? "";
+  const threadId = use.sides[0]?.game.match.threadId ?? 0;
+  const species = use.team.pokemon
+    .map((mon) => mon.name)
+    .sort()
+    .join(",");
+  return `${format}|${threadId}|${species}`;
+};
 
 export const teamsOf = (sides: GameSide[]): TeamUse[] => {
   const uses = new Map<Team, TeamUse>();
@@ -404,14 +444,28 @@ export const sortTeams = (
     teams,
     (use) => {
       const games = use.sides.map((side) => side.game);
+      let won = 0;
+      let decided = 0;
+      let latestDay = 0;
+      for (const side of use.sides) {
+        if (side.won) {
+          won++;
+          decided++;
+        } else if (side.opponent.won) {
+          decided++;
+        }
+        latestDay = Math.max(latestDay, side.game.match.day);
+      }
       return {
-        day: games[0].match.day,
+        day: latestDay,
         time: lastTime(games),
         format: formatName(games[0].format),
         player: use.sides[0].player?.name ?? use.sides[0].alt,
         games: games.length,
         rating: highest(games, (game) => game.rating),
         views: total(games, (game) => game.views),
+        turns: highest(games, (game) => game.details?.turns ?? 0),
+        winrate: decided > 0 ? won / decided : -1,
       };
     },
     key,

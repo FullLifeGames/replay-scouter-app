@@ -12,6 +12,7 @@
   --tt-win: #17804a;
   --tt-win-soft: #e2f3e9;
   --tt-lose: #b8512a;
+  --tt-lose-soft: #fbe8e0;
   --tt-hl: #e3a008;
   --tt-shadow: none;
   --tt-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
@@ -22,11 +23,20 @@
   padding-bottom: 80px;
 }
 [data-bs-theme="dark"] .tt {
+  --tt-bg: #1e232c;
+  --tt-bg2: #252b36;
+  --tt-bg3: #2f3745;
+  --tt-line: #343d4d;
+  --tt-accent: #7c93ff;
   --tt-win: #4cc283;
   --tt-win-soft: #16301f;
   --tt-lose: #f08a5d;
+  --tt-lose-soft: #3a2018;
   --tt-hl: #f2b632;
+  --tt-shadow: 0 1px 2px rgb(0 0 0 / 28%);
 }
+[data-bs-theme="dark"] .tt .tt-btn.primary { color: #0f131a; }
+[data-bs-theme="dark"] .tt .tt-btn.primary:disabled { background: #364156; border-color: #46536b; color: #a7b4cc; opacity: 1; }
 /* Light mode: white cards on a faintly tinted page instead of white on white, and an indigo accent
    that goes with the navbar instead of Bootstrap's bright blue. */
 :root:not([data-bs-theme="dark"]) .tt {
@@ -87,6 +97,7 @@ button.tt-chip { color: var(--tt-fg); }
 .tt-pill { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--tt-bg3); color: var(--tt-muted); white-space: nowrap; }
 .tt-pill.official { background: var(--tt-accent-soft); color: var(--tt-accent); }
 .tt-pill.team { background: var(--tt-win-soft); color: var(--tt-win); }
+.tt-pill.loss { background: var(--tt-lose-soft); color: var(--tt-lose); }
 .tt-pill.ladder { background: color-mix(in srgb, var(--tt-hl) 18%, var(--tt-bg)); color: color-mix(in srgb, var(--tt-hl) 70%, var(--tt-fg)); }
 .tt input.tt-text, .tt select, .tt textarea { border: 1px solid var(--tt-line); background: var(--tt-bg); border-radius: 6px; padding: 6px 9px; width: 100%; min-width: 0; }
 .tt select { width: auto; max-width: 100%; }
@@ -105,14 +116,22 @@ button.tt-chip { color: var(--tt-fg); }
 .tt-sw.against { background: var(--tt-accent); }
 
 /* Pokémon icons */
-.tt-team { display: inline-flex; flex-wrap: wrap; align-items: center; vertical-align: middle; }
+.tt-team { display: inline-flex; flex-wrap: wrap; align-items: center; vertical-align: middle; gap: 2px; }
+.tt-team.has-items { gap: 6px; padding-right: 4px; padding-bottom: 3px; }
 .tt-team.nowrap { flex-wrap: nowrap; }
+.tt-pi-wrap { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+.tt-pi-wrap.dimmed .tt-pi,
+.tt-pi-wrap.dimmed .tt-pi-item { opacity: .36; filter: grayscale(.65); }
 .tt-pi { flex: none; border-radius: 6px; vertical-align: middle; }
+.tt-pi-item { position: absolute; right: -5px; bottom: -5px; pointer-events: none; z-index: 1; }
 .tt-pi.has { background-color: color-mix(in srgb, var(--tt-hl) 30%, transparent) !important; box-shadow: inset 0 0 0 2px var(--tt-hl); }
 .tt-pi.against { background-color: color-mix(in srgb, var(--tt-accent) 22%, transparent) !important; box-shadow: inset 0 0 0 2px var(--tt-accent); }
 .tt-pi-none { display: inline-grid; place-items: center; width: 40px; height: 30px; flex: none; border-radius: 6px; background: var(--tt-bg3); color: var(--tt-muted); font-weight: 700; }
 .tt-team.mirror .tt-pi { transform: scaleX(-1); }
 .tt-more { font-size: 12px; color: var(--tt-muted); white-space: nowrap; }
+
+/* active filters strip */
+.tt-activebar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 7px 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--tt-accent) 32%, var(--tt-line)); background: color-mix(in srgb, var(--tt-accent-soft) 55%, var(--tt-bg)); margin-bottom: 10px; }
 
 /* page layout */
 .tt-layout { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 20px; align-items: start; }
@@ -154,7 +173,9 @@ button.tt-chip { color: var(--tt-fg); }
 .tt-score .w { color: var(--tt-win); }
 .tt-score .l { color: var(--tt-muted); }
 .tt-score i { font-style: normal; color: var(--tt-muted); font-weight: 400; }
-.tt-mmeta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--tt-muted); font-size: 12px; }
+.tt-mmeta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--tt-muted); font-size: 12px; padding-top: 4px; border-top: 1px solid color-mix(in srgb, var(--tt-line) 65%, transparent); }
+.tt-mmeta-actions { margin-left: auto; display: inline-flex; align-items: center; gap: 10px; }
+.tt-chev { color: var(--tt-fg); opacity: .7; font-size: 14px; padding: 0 3px; line-height: 1; }
 .tt-games { border-top: 1px solid var(--tt-line); padding: 10px 12px; display: grid; gap: 12px; background: var(--tt-bg2); border-radius: 0 0 10px 10px; }
 .tt-game.off { opacity: .55; }
 .tt-game h4 { margin: 0 0 6px; font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
@@ -162,13 +183,17 @@ button.tt-chip { color: var(--tt-fg); }
 .tt-sets { display: grid; gap: 4px; font-size: 12.5px; }
 .tt-set { display: grid; grid-template-columns: 40px 1fr; gap: 6px; align-items: center; }
 .tt-set .mv { color: var(--tt-muted); }
-.tt-set .it { vertical-align: middle; margin: -6px 0 -4px; }
+.tt-movepills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.tt-movepill { display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--tt-line); background: var(--tt-bg); font-size: 11.5px; }
+.tt-set .it { vertical-align: middle; transform: scale(.72); transform-origin: center; image-rendering: auto !important; margin: -5px -3px -4px -3px; }
 .tt-sets.mirror .tt-pi { transform: scaleX(-1); }
 .tt-round { display: grid; gap: 8px; padding: 10px 0; border-top: 1px solid var(--tt-line); }
 .tt-round > header { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
 @media (max-width: 720px) {
   .tt-mrow { grid-template-columns: minmax(0, 1fr) auto; }
   .tt-side.r { justify-items: start; text-align: left; grid-row: 2; }
+  .tt-side-teams.r { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+  .tt-more-right { order: 2; }
   .tt-score { grid-row: 1 / 3; grid-column: 2; flex-direction: column; align-items: center; gap: 0; }
   .tt-score i { display: none; }
   .tt-team.mirror .tt-pi, .tt-sets.mirror .tt-pi { transform: none; }
@@ -218,21 +243,22 @@ table.tt-st tr.detail td { background: var(--tt-bg2); }
 }
 
 /* Teams */
-.tt-teamrow { border: 1px solid var(--tt-line); border-radius: 10px; background: var(--tt-bg); box-shadow: var(--tt-shadow); }
+.tt-teamrow { border: 1px solid var(--tt-line); border-radius: 10px; background: var(--tt-bg); box-shadow: var(--tt-shadow); overflow: hidden; }
 .tt-teamrow.open { border-color: var(--tt-accent); }
-.tt-teamhead { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 8px 12px; cursor: pointer; }
-.tt-teamhead:hover { background: var(--tt-bg2); border-radius: 10px; }
-.tt-teambody { border-top: 1px solid var(--tt-line); padding: 10px 12px; display: grid; gap: 10px; background: var(--tt-bg2); border-radius: 0 0 10px 10px; }
+.tt-teamhead { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 9px 12px; cursor: pointer; }
+.tt-teamhead:hover { background: var(--tt-bg2); }
+.tt-teammeta { display: flex; flex-wrap: wrap; gap: 5px 8px; align-items: center; flex: 1 1 200px; min-width: 0; }
+.tt-teamactions { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+.tt-teambody { border-top: 1px solid var(--tt-line); padding: 12px; display: grid; gap: 10px; background: var(--tt-bg2); }
 .tt-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
 .tt-replays { display: grid; gap: 3px; font-size: 12.5px; }
 .tt-replays a { margin-left: 8px; white-space: nowrap; }
 
 /* Game details: turns, end, leads, Terastallization and faints, read from the replay */
 .tt-gdetails { display: grid; gap: 4px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--tt-line); }
-.tt-flag { color: var(--tt-lose); }
 .tt-tera { display: inline-flex; align-items: center; gap: 3px; }
-/* a small icon: the whole sprite at three quarters, smoothed, not cut to a smaller box */
-.tt-pi.tt-mini { zoom: .75; image-rendering: auto !important; margin: -3px 0; }
+/* a small icon: the whole 40x30 sprite scaled down to three quarters without non-standard zoom */
+.tt-pi.tt-mini { transform: scale(.75); transform-origin: center; image-rendering: auto !important; margin: -4px -5px; }
 .tt-faints { display: inline-flex; flex-wrap: wrap; gap: 4px 8px; vertical-align: middle; }
 .tt-faints span { display: inline-flex; align-items: center; gap: 2px; border-radius: 6px; padding: 0 6px 0 0; }
 .tt-faints .left { background: color-mix(in srgb, var(--tt-lose) 14%, transparent); }

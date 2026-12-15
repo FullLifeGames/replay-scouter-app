@@ -5,8 +5,9 @@
       <h3 style="font-size: 18px">{{ name }}</h3>
     </div>
     <div class="tt-small tt-muted">
-      On {{ formatCount(detail.use) }} Teams ({{ percent(detail.use, total) }}),
-      won {{ percent(detail.wins, detail.decided) }} of their Games.
+      On {{ formatCount(detail.use) }} Teams ({{ percent(detail.use, total) }})<template
+        v-if="!hideWinRate"
+      >, won {{ percent(detail.wins, detail.decided) }} of their Games</template>.
     </div>
     <div v-if="timeline.months.length > 1" style="max-width: 420px">
       <div class="tt-label">Usage per month</div>
@@ -28,12 +29,18 @@
             v-if="block.conditions"
             type="button"
             class="tt-rowname"
-            :title="`Show the Matches with ${row.key} on ${name}`"
+            :title="
+              block.title === 'Teammates'
+                ? `Show the ${unit} with ${name} and ${row.key}`
+                : `Show the ${unit} with ${row.key} on ${name}`
+            "
             @click="
               emit(
                 'require',
                 block.conditions(row.key),
-                `${name} with ${row.key}`,
+                block.title === 'Teammates'
+                  ? `${name} + ${row.key}`
+                  : `${name} with ${row.key}`,
               )
             "
           >
@@ -44,7 +51,7 @@
         </div>
       </div>
     </div>
-    <div v-if="matchups.length >= 2" class="tt-two">
+    <div v-if="!hideWinRate && matchups.length >= 2" class="tt-two">
       <div class="tt-kv">
         <div class="tt-label">Does well against</div>
         <div v-for="row in matchups.slice(0, 4)" :key="row.key">
@@ -72,7 +79,7 @@
           emit('require', [{ kind: 'pokemon', name, exclude: false }], name)
         "
       >
-        Show its {{ scouting ? "Games" : "Matches" }} →
+        Show its {{ unit }} →
       </button>
     </div>
   </div>
@@ -88,7 +95,7 @@ import {
   type Row,
 } from "@/tournament/statistics";
 import { allowsTera } from "@/util/formats";
-import { scoutingKey } from "./scouting";
+import { scoutingKey, statsContextKey } from "./scouting";
 
 const properties = withDefaults(
   defineProps<{
@@ -101,10 +108,13 @@ const properties = withDefaults(
 );
 
 const scouting = inject(scoutingKey, false);
+const statsContext = inject(statsContextKey, null);
+const unit = computed(() => statsContext?.unit ?? (scouting ? "Games" : "Matches"));
+const hideWinRate = computed(() => statsContext?.hideWinRate ?? false);
 
 const emit = defineEmits<{
-  /** Asks for the Matches of Teams that meet the Conditions; `about` says what they describe. */
-  require: [conditions: Condition[], about: string];
+  /** Asks for the Games/Matches of Teams that meet the Conditions; `about` says what they describe. */
+  require: [conditions: Condition[], about: string, against?: Condition[]];
 }>();
 
 const percent = (part: number, whole: number) => {

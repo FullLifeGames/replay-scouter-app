@@ -104,6 +104,14 @@ describe("the Replay Scouter page", () => {
     await settle();
   };
 
+  const tab = async (label: string) => {
+    const button = wrapper
+      .findAll('[role="tab"]')
+      .find((entry) => entry.text().startsWith(label))!;
+    await button.trigger("click");
+    await flushPromises();
+  };
+
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     localStorage.clear();
@@ -116,11 +124,11 @@ describe("the Replay Scouter page", () => {
     vi.useRealTimers();
   });
 
-  it("starts with every search option and scouts the names typed in", async () => {
+  it("starts with streamlined options and scouts directly into Teams by default", async () => {
     await open("/replayScouter");
     expect(wrapper.find(".sv-start").exists()).toBe(true);
+    expect(textOf(wrapper)).toContain("Quick Formats");
     expect(textOf(wrapper)).toContain("Played between");
-    expect(textOf(wrapper)).toContain("Rated only");
 
     const input = wrapper.get("#sv-start-search");
     await input.setValue("Histriman");
@@ -130,48 +138,48 @@ describe("the Replay Scouter page", () => {
     await settle();
 
     expect(router.currentRoute.value.query).toEqual({ name: "Histriman" });
+    expect(textOf(wrapper.get(".sv-querybar"))).toContain("2 Games · 1 Team");
+    expect(textOf(wrapper)).toContain("All replays read");
+    // Teams tab is shown first (familiar to Classic users!)
+    expect(wrapper.findAll(".tt-teamrow")).toHaveLength(1);
+    expect(textOf(wrapper.get(".tt-teamrow"))).toContain("2 Games");
+    expect(textOf(wrapper.get(".tt-teamrow"))).toContain("2–0");
+
+    // Switching to Games shows each replay with W/L badge and details
+    await tab("Games");
     expect(wrapper.findAll(".tt-match")).toHaveLength(2);
-    expect(textOf(wrapper.get(".tt-rhead"))).toContain("2 Games · 1 Team");
-    expect(textOf(wrapper)).toContain("That is all of them.");
-    // the newest first, the searched name on the left, its result in the middle
     const first = wrapper.get(".tt-match");
     expect(textOf(first.get(".tt-side"))).toContain(
       "Histriman · led Grimmsnarl",
     );
-    expect(textOf(first.get(".tt-score"))).toBe("W");
-    expect(
-      first.findAll(".tt-mmeta > span").map((item) => textOf(item)),
-    ).toEqual(expect.arrayContaining(["6 turns", "forfeit", "rated 1311"]));
+    expect(textOf(first.get(".tt-score"))).toContain("W");
+    const metaSpans = first
+      .findAll(".tt-mmeta > span")
+      .map((item) => textOf(item));
+    expect(metaSpans).toEqual(expect.arrayContaining(["6 turns", "rated 1311"]));
+    expect(metaSpans).not.toContain("forfeit");
   });
 
-  it("opens a Classic view link and shows its Games, Teams, Stats and Profile", async () => {
+  it("opens a Classic view link and shows its Teams, Games, Stats and Profile", async () => {
     await open("/replayScouter?name=Histriman&tier=gen9ou");
-    expect(wrapper.findAll(".tt-match")).toHaveLength(2);
-
-    // a Game opens into both Teams and how it went
-    await wrapper.get(".tt-mrow").trigger("click");
-    expect(textOf(wrapper.get(".tt-games"))).toContain(
-      "Histriman led Grimmsnarl",
-    );
-    expect(textOf(wrapper.get(".tt-games"))).toContain("hylyght led Garchomp");
-
-    const tab = async (label: string) => {
-      const button = wrapper
-        .findAll('[role="tab"]')
-        .find((entry) => entry.text() === label)!;
-      await button.trigger("click");
-      await flushPromises();
-    };
-    await tab("Teams");
-    expect(router.currentRoute.value.query.tab).toBe("teams");
     expect(wrapper.findAll(".tt-teamrow")).toHaveLength(1);
-    expect(textOf(wrapper.get(".tt-teamrow"))).toContain("2 Games, 2–0");
+
     // a Team opens from its line and closes from it again
     const head = wrapper.get(".tt-teamhead");
     await head.trigger("click");
     expect(wrapper.find(".tt-teambody").exists()).toBe(true);
     await head.trigger("click");
     expect(wrapper.find(".tt-teambody").exists()).toBe(false);
+
+    // Games tab opens into both Teams and how it went
+    await tab("Games");
+    expect(router.currentRoute.value.query.tab).toBe("games");
+    expect(wrapper.findAll(".tt-match")).toHaveLength(2);
+    await wrapper.get(".tt-mrow").trigger("click");
+    expect(textOf(wrapper.get(".tt-games"))).toContain(
+      "Histriman led Grimmsnarl",
+    );
+    expect(textOf(wrapper.get(".tt-games"))).toContain("hylyght led Garchomp");
 
     await tab("Stats");
     expect(textOf(wrapper.get(".tt-kpis"))).toMatch(/Won\s*100%/);
@@ -184,8 +192,16 @@ describe("the Replay Scouter page", () => {
     expect(textOf(wrapper.get(".sv-profile"))).toContain("Plays most against");
   });
 
-  it("filters the Games read at once, without asking Showdown again", async () => {
-    await open("/replayScouter?name=Histriman");
+  it("shows the Profile tab for multi-alt player searches too", async () => {
+    await open("/replayScouter?name=Histriman,starmaster");
+    const tabLabels = wrapper
+      .findAll('[role="tab"]')
+      .map((entry) => entry.text());
+    expect(tabLabels.some((label) => label.startsWith("Profile"))).toBe(true);
+  });
+
+  it("filters the Games read at once, shows active filter chips, and does not ask Showdown again", async () => {
+    await open("/replayScouter?name=Histriman&tab=games");
     const asked = vi.mocked(fetch).mock.calls.length;
     const lost = wrapper
       .findAll(".tt-seg button")
@@ -195,7 +211,10 @@ describe("the Replay Scouter page", () => {
     expect(router.currentRoute.value.query).toEqual({
       name: "Histriman",
       res: "lost",
+      tab: "games",
     });
+    expect(wrapper.find(".tt-activebar").exists()).toBe(true);
+    expect(textOf(wrapper.get(".tt-activebar"))).toContain("Lost");
     expect(wrapper.findAll(".tt-match")).toHaveLength(0);
     expect(textOf(wrapper)).toContain("No Games fit the filters.");
     expect(vi.mocked(fetch).mock.calls.length).toBe(asked);
@@ -206,7 +225,7 @@ describe("the Replay Scouter page", () => {
     wrapper.unmount();
     vi.mocked(fetch).mockClear();
     await open("/replayScouter?name=Histriman");
-    expect(wrapper.findAll(".tt-match")).toHaveLength(2);
+    expect(wrapper.findAll(".tt-teamrow")).toHaveLength(1);
     const downloads = vi
       .mocked(fetch)
       .mock.calls.map(([url]) => String(url))
@@ -221,9 +240,8 @@ describe("the Replay Scouter page", () => {
 describe("the choice of the new Scouter", () => {
   beforeEach(() => localStorage.clear());
 
-  it("leads the Classic view's addresses to the new page, with their search", async () => {
+  it("opens the new Scouter by default for / and /scouter links, and honors Classic opt-out", async () => {
     const router = createCustomRouter(mitt());
-    rememberViewChoice("new");
     await router.push("/scouter?name=soulwind&tier=gen9ou");
     expect(router.currentRoute.value.path).toBe("/replayScouter");
     expect(router.currentRoute.value.query).toEqual({
@@ -234,5 +252,9 @@ describe("the choice of the new Scouter", () => {
     rememberViewChoice("classic");
     await router.push("/scouter");
     expect(router.currentRoute.value.path).toBe("/scouter");
+
+    rememberViewChoice("new");
+    await router.push("/");
+    expect(router.currentRoute.value.path).toBe("/replayScouter");
   });
 });

@@ -108,4 +108,47 @@ describe("the downloader", () => {
       downloader.json("/x", controller.signal),
     ).rejects.toMatchObject({ name: "AbortError" });
   });
+
+  it("aborts queued requests immediately without waiting for active slots", async () => {
+    const releases: (() => void)[] = [];
+    const downloader = createDownloader({
+      concurrency: 1,
+      fetch: async () => {
+        await new Promise<void>((resolve) => releases.push(resolve));
+        return answer(200, { ok: true });
+      },
+    });
+    const first = downloader.json("/1");
+    const controller = new AbortController();
+    const queued = downloader.json("/2", controller.signal);
+    controller.abort();
+    await expect(queued).rejects.toMatchObject({ name: "AbortError" });
+    releases.shift()!();
+    await first;
+  });
+
+  it("honours Retry-After headers on 429 responses", async () => {
+    const waits: number[] = [];
+    let now = 1000;
+    const answers = [
+      {
+        status: 429,
+        ok: false,
+        headers: { get: (name: string) => (name === "retry-after" ? "3" : null) },
+        json: async () => null,
+      },
+      answer(200, { id: "ok" }),
+    ];
+    const downloader = createDownloader({
+      fetch: async () => answers.shift()!,
+      pause: 100,
+      now: () => now,
+      wait: async (ms) => {
+        waits.push(ms);
+        now += ms;
+      },
+    });
+    expect(await downloader.json("/x")).toEqual({ id: "ok" });
+    expect(waits).toEqual([3000]);
+  });
 });

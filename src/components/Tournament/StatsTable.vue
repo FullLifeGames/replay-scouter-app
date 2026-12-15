@@ -38,7 +38,7 @@
         aria-label="Filter the rows"
       />
       <button v-if="asText" type="button" class="tt-btn" @click="copy(text)">
-        Copy text
+        {{ copied ? "Copied ✓" : "Copy text" }}
       </button>
       <button type="button" class="tt-btn" @click="downloadCsv">
         Download CSV
@@ -73,7 +73,7 @@
               <th>{{ label }}</th>
               <th>Usage</th>
               <th class="num">Teams</th>
-              <th class="num">Win %</th>
+              <th v-if="!hideWinRate" class="num">Win %</th>
               <th v-if="kind === 'pokemon'" />
             </tr>
           </thead>
@@ -96,7 +96,7 @@
                     <button
                       type="button"
                       class="tt-rowname"
-                      title="Show the Matches"
+                      :title="`Show the ${unit}`"
                       @click="pick(row.key)"
                     >
                       {{ row.key }}
@@ -107,7 +107,7 @@
                   <span class="tt-bar"
                     ><i
                       :style="{
-                        width: `${share(row.use, table.rows[0].use) * 100}%`,
+                        width: `${share(row.use, table.total) * 100}%`,
                       }"
                   /></span>
                   <span class="tt-small tt-muted">
@@ -115,7 +115,7 @@
                   >
                 </td>
                 <td class="num">{{ formatCount(row.use) }}</td>
-                <td class="num">
+                <td v-if="!hideWinRate" class="num">
                   <span class="tt-wr" :class="rating(row)">{{
                     percent(row.wins, row.decided)
                   }}</span>
@@ -136,14 +136,15 @@
                 class="detail"
               >
                 <td />
-                <td colspan="5">
+                <td :colspan="hideWinRate ? 4 : 5">
                   <PokemonFocus
                     :name="row.key"
                     :sides="sides"
                     inline
                     style="padding: 8px 0"
                     @require="
-                      (conditions, about) => emit('require', conditions, about)
+                      (conditions, about, against) =>
+                        emit('require', conditions, about, against)
                     "
                   />
                 </td>
@@ -183,6 +184,8 @@ import {
   type Table,
 } from "@/tournament/statistics";
 
+import { scoutingKey, statsContextKey } from "./scouting";
+
 const properties = defineProps<{
   sides: GameSide[];
   /** The id of one of the table kinds, or "combos". */
@@ -190,9 +193,14 @@ const properties = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  /** Asks for the Matches of Teams that meet the Conditions; `about` says what they describe. */
-  require: [conditions: Condition[], about: string];
+  /** Asks for the Games/Matches of Teams that meet the Conditions; `about` says what they describe. */
+  require: [conditions: Condition[], about: string, against?: Condition[]];
 }>();
+
+const scouting = inject(scoutingKey, false);
+const statsContext = inject(statsContextKey, null);
+const unit = computed(() => statsContext?.unit ?? (scouting ? "Games" : "Matches"));
+const hideWinRate = computed(() => statsContext?.hideWinRate ?? false);
 
 const textLimit = 2000;
 
@@ -273,11 +281,24 @@ const pick = (key: string) => {
     properties.kind === "combos"
       ? comboConditions(key)
       : (definition.value?.conditions(key) ?? []);
-  emit("require", conditions, key);
+  const against =
+    properties.kind === "combos"
+      ? undefined
+      : definition.value?.againstConditions?.(key);
+  emit("require", conditions, key, against);
 };
+
+const copied = ref(false);
+let copyTimer: ReturnType<typeof setTimeout> | undefined;
+onBeforeUnmount(() => clearTimeout(copyTimer));
 
 const copy = (value: string) => {
   navigator.clipboard?.writeText(value).catch(() => {});
+  copied.value = true;
+  clearTimeout(copyTimer);
+  copyTimer = setTimeout(() => {
+    copied.value = false;
+  }, 1600);
 };
 
 const downloadCsv = () => {

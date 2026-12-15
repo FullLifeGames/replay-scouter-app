@@ -21,12 +21,8 @@ export const routes: RouteRecordRaw[] = [
   },
   {
     path: "/scouter",
-    name: "HomePage",
-    // NOTE: you can also apply meta information
-    // meta: {authRequired: false }
+    name: "ScouterClassic",
     component: HomePage,
-    // NOTE: you can also lazy-load the component
-    // component: () => import("@/views/About.vue")
   },
   {
     path: "/tournaments",
@@ -44,7 +40,7 @@ export const routes: RouteRecordRaw[] = [
     component: () => import("@/views/TournamentTeamsPage.vue"),
   },
   {
-    // The new Scouter, opt-in beside the Classic view at / and /scouter; each links to the other.
+    // The new Replay Scouter, default navbar entry; links to the Classic view at /scouter.
     path: "/replayScouter",
     name: "ReplayScouter",
     component: () => import("@/views/ScouterPage.vue"),
@@ -52,20 +48,16 @@ export const routes: RouteRecordRaw[] = [
   {
     path: "/smogonDump",
     name: "SmogonDump",
-    // NOTE: you can also apply meta information
-    // meta: {authRequired: false }
     component: SmogonDump,
-    // NOTE: you can also lazy-load the component
-    // component: () => import("@/views/About.vue")
+  },
+  {
+    path: "/smogonDumpClassic",
+    name: "SmogonDumpClassic",
+    component: () => import("@/views/SmogonDumpClassicPage.vue"),
   },
   {
     path: "/:pathMatch(.*)*",
-    name: "HomePage",
-    // NOTE: you can also apply meta information
-    // meta: {authRequired: false }
-    component: HomePage,
-    // NOTE: you can also lazy-load the component
-    // component: () => import("@/views/About.vue")
+    redirect: "/",
   },
 ];
 
@@ -75,7 +67,7 @@ const createCustomRouter = (emitter: Emitter<Record<EventType, unknown>>) => {
     routes,
   });
 
-  // Who chose the new Scouter gets it for the Classic view's addresses too; its links open the same search.
+  // The new Scouter is the default for / and /scouter (preserving query params) unless the visitor opted into Classic.
   router.beforeEach((to) => {
     if (
       (to.path === "/" || to.path === "/scouter") &&

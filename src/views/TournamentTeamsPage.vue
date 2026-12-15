@@ -40,6 +40,11 @@
           </button>
         </div>
 
+        <ActiveFiltersBar
+          :chips="activeFilterChips"
+          @clear="clearFilters"
+        />
+
         <div
           v-if="
             paged &&
@@ -84,7 +89,7 @@
           v-else-if="state.tab === 'teams'"
           :sides="result.sides"
           :as="state.teamsAs"
-          :sort="state.sort"
+          :sort="teamSort"
           :reversed="state.reversed"
           :heading="heading"
           :format-name="view.formatName"
@@ -93,7 +98,9 @@
         >
           <template #controls
             ><SortControl
-              :sort="state.sort"
+              id="tt-teams-sort"
+              :keys="tournamentTeamSortKeys"
+              :sort="teamSort"
               :reversed="state.reversed"
               @update="(sort, reversed) => view.update({ sort, reversed })"
           /></template>
@@ -110,26 +117,47 @@
         />
       </section>
     </div>
-    <div v-if="view.toast.value" class="tt-toast" role="status">
-      <span>{{ view.toast.value.text }}</span>
-      <button type="button" @click="view.undo()">Undo</button>
-    </div>
+    <UndoToast
+      :text="view.toast.value?.text"
+      @undo="view.undo()"
+      @dismiss="view.toast.value = null"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import "@/assets/tournament-teams.css";
+import type { FilterChip } from "@/components/Tournament/ActiveFiltersBar.vue";
+import { statsContextKey } from "@/components/Tournament/scouting";
 import {
+  conditionText,
+  kindLabels,
   withConditionsInAll,
+  withoutCondition,
   type Condition,
+  type SortKey,
   type Tab,
 } from "@/tournament/filter";
 import { dateOfDay, formatCount } from "@/tournament/model";
 import { provideTournamentView } from "@/tournament/useTournamentView";
 
 const view = provideTournamentView();
+provide(statsContextKey, { unit: "Matches" });
 const state = view.state;
 const result = view.result;
+
+const tournamentTeamSortKeys: SortKey[] = [
+  "games",
+  "date",
+  "winrate",
+  "format",
+  "player",
+  "rating",
+];
+const tournamentTeamSortSet = new Set<SortKey>(tournamentTeamSortKeys);
+const teamSort = computed<SortKey>(() =>
+  tournamentTeamSortSet.has(state.value.sort) ? state.value.sort : "games",
+);
 
 const tabs: [Tab, string][] = [
   ["matches", "Matches"],
@@ -191,13 +219,135 @@ const generated = computed(() => {
 });
 
 /** A click on a statistics row: the Matches of the Teams that row counts. */
-const showMatches = (conditions: Condition[], about: string) =>
+const showMatches = (
+  conditions: Condition[],
+  about: string,
+  against?: Condition[],
+) =>
   view.update(
     {
       tab: "matches",
-      has: withConditionsInAll(state.value.has, conditions),
+      has:
+        conditions.length > 0
+          ? withConditionsInAll(state.value.has, conditions)
+          : state.value.has,
+      against:
+        against && against.length > 0
+          ? withConditionsInAll(state.value.against, against)
+          : state.value.against,
     },
     `Showing Matches with ${about}`,
+  );
+
+const activeFilterChips = computed<FilterChip[]>(() => {
+  const current = state.value;
+  const chips: FilterChip[] = [];
+  if (current.text.trim()) {
+    chips.push({
+      id: `q:${current.text}`,
+      kind: "Search",
+      label: current.text.trim(),
+      remove: () => view.update({ text: "" }),
+    });
+  }
+  if (current.player) {
+    chips.push({
+      id: `p:${current.player}`,
+      kind: "Player",
+      label: view.playerName(current.player),
+      remove: () => view.update({ player: null }),
+    });
+  }
+  for (const id of current.tournaments) {
+    chips.push({
+      id: `t:${id}`,
+      kind: "Tournament",
+      label: view.directory.value?.tournamentsById.get(id)?.name ?? id,
+      remove: () => view.removeTournament(id),
+    });
+  }
+  if (current.round) {
+    chips.push({
+      id: `r:${current.round}`,
+      kind: "Round",
+      label: current.round,
+      remove: () => view.update({ round: null }),
+    });
+  }
+  for (const [groupIndex, group] of current.has.entries()) {
+    for (const [index, condition] of group.entries()) {
+      chips.push({
+        id: `has:${groupIndex}:${index}:${conditionText(condition)}`,
+        kind: condition.kind === "pokemon" ? "Has" : kindLabels[condition.kind],
+        label: condition.on
+          ? `${condition.name} on ${condition.on}`
+          : condition.name,
+        exclude: condition.exclude,
+        remove: () =>
+          view.update({
+            has: withoutCondition(current.has, groupIndex, index),
+          }),
+      });
+    }
+  }
+  for (const [groupIndex, group] of current.against.entries()) {
+    for (const [index, condition] of group.entries()) {
+      chips.push({
+        id: `vs:${groupIndex}:${index}:${conditionText(condition)}`,
+        kind: "Against",
+        label: condition.on
+          ? `${condition.name} on ${condition.on}`
+          : condition.name,
+        exclude: condition.exclude,
+        remove: () =>
+          view.update({
+            against: withoutCondition(current.against, groupIndex, index),
+          }),
+      });
+    }
+  }
+  if (current.outcome !== "any") {
+    chips.push({
+      id: `res:${current.outcome}`,
+      kind: "Result",
+      label: current.outcome === "won" ? "Won" : "Lost",
+      remove: () => view.update({ outcome: "any" }),
+    });
+  }
+  if (current.fromYear !== null || current.toYear !== null) {
+    chips.push({
+      id: `y:${current.fromYear}-${current.toYear}`,
+      kind: "Years",
+      label: `${current.fromYear ?? "…"}–${current.toYear ?? "…"}`,
+      remove: () => view.update({ fromYear: null, toYear: null }),
+    });
+  }
+  if (current.replay) {
+    chips.push({
+      id: `m:${current.replay}`,
+      kind: "Replay",
+      label: current.replay,
+      remove: () => view.update({ replay: null }),
+    });
+  }
+  return chips;
+});
+
+const clearFilters = () =>
+  view.update(
+    {
+      has: [],
+      against: [],
+      outcome: "any",
+      player: null,
+      tournaments: [],
+      round: null,
+      text: "",
+      fromYear: null,
+      toYear: null,
+      replay: null,
+    },
+    "Cleared filters",
   );
 
 const reload = () => globalThis.location.reload();

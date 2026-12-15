@@ -23,7 +23,9 @@ export type SortKey =
   | "player"
   | "games"
   | "rating"
-  | "views";
+  | "views"
+  | "turns"
+  | "winrate";
 export type TeamsAs = "list" | "text" | "json";
 
 export interface Filter {
@@ -70,6 +72,8 @@ export const sortKeys: { key: SortKey; label: string; usual: string }[] = [
   { key: "games", label: "Number of Games", usual: "most first" },
   { key: "rating", label: "Rating", usual: "highest first" },
   { key: "views", label: "Views", usual: "most first" },
+  { key: "turns", label: "Turns", usual: "longest first" },
+  { key: "winrate", label: "Win %", usual: "highest first" },
 ];
 
 export const kindLabels: Record<TokenKind, string> = {
@@ -403,8 +407,10 @@ export const countFilters = (filter: Filter) =>
  */
 export const replayIdOf = (text: string): string | null => {
   const trimmed = text.trim();
+  const shortLink = /psim\.us\/r\/([^\s#/?]+)/i.exec(trimmed);
   const link = /replay\.pokemonshowdown\.com\/([^\s#/?]+)/i.exec(trimmed);
-  const id = (link ? link[1] : trimmed).replace(/\.(json|log)$/i, "");
+  const raw = shortLink ? shortLink[1] : link ? link[1] : trimmed;
+  const id = raw.replace(/\.(json|log)$/i, "");
   return /^(?:[\da-z]+-){1,2}\d{4,}(?:-[\da-z]+pw)?$/i.test(id)
     ? id.toLowerCase()
     : null;

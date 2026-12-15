@@ -5,31 +5,52 @@
  */
 import formats from "virtual:formats";
 import type { LocationQuery } from "vue-router";
-import type { Outcome } from "@/tournament/filter";
-import { shortenFormatName, toId, type GameSide } from "@/tournament/model";
-import { compile, meets } from "@/tournament/query";
-import { carriersOf, vocabularyOf } from "@/tournament/statistics";
+import {
+  withConditionsInAll,
+  type Condition,
+  type Outcome,
+} from "@/tournament/filter";
+import {
+  alternatives,
+  monthOfTime,
+  shortenFormatName,
+  toId,
+  type GameSide,
+  type TokenKind,
+} from "@/tournament/model";
+import { compile, meets, meetsText, parseText } from "@/tournament/query";
+import { carriersOf, type Vocabulary } from "@/tournament/statistics";
 import type { Highlight } from "@/tournament/useTournamentView";
 import {
+  countUniqueTeams,
+  isSmogTours,
+  oldestTimeOf,
   scoutedGames,
+  summaryOf,
   teamsOf,
+  topTeamPokemonOf,
   type ScoutedGame,
   type ScoutTeam,
 } from "./games";
+import { createReplayParser, type ReplayParser } from "./parser";
 import {
   createScouting,
   pageSize,
+  readReplay,
   type Progress,
   type Scouting,
 } from "./scouting";
 import {
   canSearch,
+  clearRecentSearches,
   countRefinements,
+  effectiveSortFor,
   emptyRefinements,
   emptySearch,
   parseScoutState,
   readRecent,
   rememberSearch,
+  removeRecentSearch,
   sameSearch,
   toScoutQuery,
   type RecentSearch,
@@ -42,6 +63,7 @@ import {
   isAbort,
   type Downloader,
   type Fetch,
+  type ReplayFile,
 } from "./showdown";
 import { browserStore, type ReplayStore } from "./store";
 
@@ -49,9 +71,19 @@ export interface ScoutOptions {
   downloader?: Downloader;
   store?: ReplayStore;
   fetch?: Fetch;
+  parse?: ReplayParser;
+}
+
+export interface ScoutToast {
+  text: string;
+  undo: ScoutState;
 }
 
 const knownFormats = new Map(formats.map((format) => [format.id, format.name]));
+const toastSeconds = 8;
+
+const byText = (a: string, b: string) =>
+  a.localeCompare(b, "en", { sensitivity: "base" });
 
 const clone = (search: Search): Search => ({
   names: [...search.names],
@@ -61,8 +93,135 @@ const clone = (search: Search): Search => ({
   until: search.until,
 });
 
-const sameQuery = (a: Record<string, unknown>, b: Record<string, unknown>) =>
-  JSON.stringify(a) === JSON.stringify(b);
+const cloneState = (value: ScoutState): ScoutState => ({
+  ...value,
+  search: value.search ? clone(value.search) : null,
+  refine: {
+    ...value.refine,
+    formats: [...value.refine.formats],
+    players: [...value.refine.players],
+    has: value.refine.has.map((group) => group.map((entry) => ({ ...entry }))),
+    against: value.refine.against.map((group) =>
+      group.map((entry) => ({ ...entry })),
+    ),
+  },
+});
+
+/** Order-insensitive query equality so reordered URL params never trigger spurious router writes. */
+const sameQuery = (
+  a: Record<string, unknown>,
+  b: Record<string, unknown>,
+): boolean => {
+  const keysA = Object.keys(a).filter((key) => a[key] !== undefined);
+  const keysB = Object.keys(b).filter((key) => b[key] !== undefined);
+  if (keysA.length !== keysB.length) {
+    return false;
+  }
+  return keysA.every((key) => {
+    const left = a[key];
+    const right = b[key];
+    if (Array.isArray(left) || Array.isArray(right)) {
+      return JSON.stringify(left) === JSON.stringify(right);
+    }
+    return left === right;
+  });
+};
+
+const emptyVocabulary = (): Vocabulary => ({
+  pokemon: new Map(),
+  move: new Map(),
+  item: new Map(),
+  ability: new Map(),
+  tera: new Map(),
+  lead: new Map(),
+});
+
+const addSideToVocabulary = (vocabulary: Vocabulary, side: GameSide) => {
+  if (side.team === null) {
+    return;
+  }
+  const increment = (kind: TokenKind, name: string | null) => {
+    if (name) {
+      vocabulary[kind].set(name, (vocabulary[kind].get(name) ?? 0) + 1);
+    }
+  };
+  for (const mon of side.team.pokemon) {
+    increment("pokemon", mon.name);
+    for (const item of alternatives(mon.item)) {
+      increment("item", item);
+    }
+    for (const ability of alternatives(mon.ability)) {
+      increment("ability", ability);
+    }
+    for (const tera of alternatives(mon.tera)) {
+      increment("tera", tera);
+    }
+    if (mon.lead) {
+      increment("lead", mon.name);
+    }
+    for (const move of mon.moves) {
+      increment("move", move);
+    }
+  }
+};
+
+/** Extracts a Showdown battle log from an uploaded .html, .json or plain .log file. */
+export const extractLocalReplay = (
+  fileName: string,
+  content: string,
+): ReplayFile | null => {
+  const trimmed = content.trim();
+  if (!trimmed) {
+    return null;
+  }
+  if (trimmed.startsWith("{")) {
+    try {
+      const parsed = JSON.parse(trimmed) as Partial<ReplayFile>;
+      if (typeof parsed.log === "string" && parsed.log.length > 0) {
+        return {
+          id: parsed.id ?? fileName.replace(/\.[^.]+$/, ""),
+          format: parsed.format ?? "",
+          formatid: parsed.formatid ?? "",
+          players: Array.isArray(parsed.players) ? parsed.players : [],
+          log: parsed.log,
+          uploadtime: parsed.uploadtime ?? Math.floor(Date.now() / 1000),
+          views: parsed.views ?? 0,
+          rating: parsed.rating ?? null,
+          private: parsed.private ?? 0,
+          password: parsed.password ?? null,
+        };
+      }
+    } catch {
+      return null;
+    }
+  }
+  const scriptMatch =
+    /<script[^>]*class=["']battle-log-data["'][^>]*>([\S\s]*?)<\/script>/i.exec(
+      trimmed,
+    );
+  const log = scriptMatch ? scriptMatch[1].trim() : trimmed;
+  if (!log.includes("|player|") && !log.includes("|poke|")) {
+    return null;
+  }
+  const tierMatch = /^\|tier\|(.+)$/m.exec(log);
+  const formatName = tierMatch ? tierMatch[1].trim() : "";
+  const formatId = toId(formatName);
+  const timeMatch = /^\|t:\|(\d+)$/m.exec(log);
+  return {
+    id: `local-${toId(fileName.replace(/\.[^.]+$/, "")) || Date.now()}`,
+    format: formatName,
+    formatid: formatId,
+    players: [],
+    log,
+    uploadtime: timeMatch
+      ? Number.parseInt(timeMatch[1], 10)
+      : Math.floor(Date.now() / 1000),
+    views: 0,
+    rating: null,
+    private: 0,
+    password: null,
+  };
+};
 
 export const useScout = (options: ScoutOptions = {}) => {
   const route = useRoute();
@@ -84,6 +243,22 @@ export const useScout = (options: ScoutOptions = {}) => {
       },
     });
   const store = options.store ?? browserStore();
+  const workerParser = options.parse ? null : createReplayParser();
+  const parseLog = options.parse ?? workerParser?.parse;
+
+  // ------------------------------------------------------------ undo toast
+
+  const toast = ref<ScoutToast | null>(null);
+  let toastTimer: ReturnType<typeof setTimeout> | undefined;
+  const showToast = (value: ScoutToast | null) => {
+    clearTimeout(toastTimer);
+    toast.value = value;
+    if (value) {
+      toastTimer = setTimeout(() => {
+        toast.value = null;
+      }, toastSeconds * 1000);
+    }
+  };
 
   // ------------------------------------------------------------ the URL
 
@@ -95,21 +270,47 @@ export const useScout = (options: ScoutOptions = {}) => {
     void (push ? router.push({ query }) : router.replace({ query }));
   };
 
-  const update = (patch: Partial<ScoutState>, push = false) => {
+  const update = (
+    patch: Partial<ScoutState>,
+    push = false,
+    undoText?: string,
+  ) => {
+    const previous = undoText ? cloneState(state.value) : null;
     state.value = { ...state.value, ...patch };
     writeUrl(push);
+    if (undoText && previous) {
+      showToast({ text: undoText, undo: previous });
+    }
   };
 
-  const refine = (patch: Partial<Refinements>) =>
-    update({ refine: { ...state.value.refine, ...patch } });
+  const undo = () => {
+    if (!toast.value) {
+      return;
+    }
+    const target = toast.value.undo;
+    showToast(null);
+    state.value = target;
+    writeUrl(false);
+  };
 
-  const clearRefinements = () => update({ refine: emptyRefinements() });
+  const dismissToast = () => showToast(null);
+
+  const refine = (patch: Partial<Refinements>, undoText?: string) =>
+    update({ refine: { ...state.value.refine, ...patch } }, false, undoText);
+
+  const clearRefinements = () =>
+    update({ refine: emptyRefinements() }, false, "Cleared filters");
 
   // ------------------------------------------------------------ reading
 
   /** Every side the search is about, of every Game read so far. */
   const loaded = shallowRef<ScoutedGame[]>([]);
   const known = new Set<string>();
+  const loadedReplayIds = new Set<string>();
+  const loadedReplayCount = ref(0);
+  /** Incremental vocabularies updated only for newly appended Games (avoids O(N^2) rescans). */
+  const vocabulary = shallowRef<Vocabulary>(emptyVocabulary());
+  const theirVocabulary = shallowRef<Vocabulary>(emptyVocabulary());
   /** Format names of the replays read, for Formats the format list does not know. */
   const seenFormats = new Map<string, string>();
   const loading = ref(false);
@@ -119,6 +320,10 @@ export const useScout = (options: ScoutOptions = {}) => {
   /** The Formats of the results in a fixed order: set by the first page, later ones added at the end. */
   const formatOrder = ref<string[]>([]);
   const recent = ref<RecentSearch[]>(readRecent());
+  /** Team key to auto-open when jumping from Profile to Teams. */
+  const focusedTeamKey = ref<string | null>(null);
+  /** Whether the currently loaded Games came from offline local files. */
+  const localMode = ref(false);
 
   let scouting: Scouting | null = null;
   let running: Search | null = null;
@@ -128,9 +333,9 @@ export const useScout = (options: ScoutOptions = {}) => {
     knownFormats.get(id) ?? seenFormats.get(id) ?? id;
   const shortFormat = (id: string) => shortenFormatName(formatName(id));
 
-  const replayCount = computed(
-    () => new Set(loaded.value.map((scouted) => scouted.game.id)).size,
-  );
+  const replayCount = computed(() => loadedReplayCount.value);
+
+  const oldestTime = computed(() => oldestTimeOf(loaded.value));
 
   const placeFormats = () => {
     const counts = new Map<string, number>();
@@ -150,15 +355,36 @@ export const useScout = (options: ScoutOptions = {}) => {
     ];
   };
 
+  const appendBatch = (entries: ScoutedGame[]) => {
+    if (entries.length === 0) {
+      return;
+    }
+    for (const scouted of entries) {
+      loadedReplayIds.add(scouted.game.id);
+      addSideToVocabulary(vocabulary.value, scouted.mine);
+      addSideToVocabulary(theirVocabulary.value, scouted.mine.opponent);
+    }
+    loadedReplayCount.value = loadedReplayIds.size;
+    loaded.value = [...loaded.value, ...entries];
+    placeFormats();
+    triggerRef(vocabulary);
+    triggerRef(theirVocabulary);
+  };
+
   const remember = (search: Search) => {
-    const teams = teamsOf(loaded.value);
+    const summary = summaryOf(loaded.value);
     recent.value = rememberSearch({
       search,
       at: Date.now(),
-      games: replayCount.value,
-      team: teams[0]?.team.pokemon.map((mon) => mon.name) ?? [],
+      games: summary.games,
+      team: topTeamPokemonOf(loaded.value),
+      won: summary.won,
+      lost: summary.lost,
     });
   };
+
+  /** Adaptive flush cadence: snappy for first 60 games, calmer during large "Load all" runs. */
+  const flushDelay = () => (loaded.value.length < 60 ? 100 : 350);
 
   /** Reads the next page of the search, or with `all` every page left. */
   const read = async (all: boolean) => {
@@ -176,7 +402,7 @@ export const useScout = (options: ScoutOptions = {}) => {
     const flush = () => {
       timer = undefined;
       if (pending.length > 0 && scouting === current) {
-        loaded.value = [...loaded.value, ...pending.splice(0)];
+        appendBatch(pending.splice(0));
       }
     };
     try {
@@ -190,7 +416,7 @@ export const useScout = (options: ScoutOptions = {}) => {
             known.add(replay.id);
             seenFormats.set(replay.formatId, replay.formatName);
             pending.push(...scoutedGames(replay, search.names, pasted));
-            timer ??= setTimeout(flush, 150);
+            timer ??= setTimeout(flush, flushDelay());
           },
           (now) => {
             progress.value = now;
@@ -205,8 +431,11 @@ export const useScout = (options: ScoutOptions = {}) => {
         placeFormats();
         more.value = current.more();
       } while (all && more.value && !signal.aborted);
-      remember(search);
+      if (!signal.aborted) {
+        remember(search);
+      }
     } catch (error) {
+      controller?.abort();
       if (!isAbort(error) && scouting === current) {
         failure.value =
           error instanceof Error ? error.message : "Showdown could not be read";
@@ -227,17 +456,73 @@ export const useScout = (options: ScoutOptions = {}) => {
     controller?.abort();
     controller = null;
     loading.value = false;
+    localMode.value = false;
     loaded.value = [];
     known.clear();
+    loadedReplayIds.clear();
+    loadedReplayCount.value = 0;
+    vocabulary.value = emptyVocabulary();
+    theirVocabulary.value = emptyVocabulary();
     formatOrder.value = [];
     progress.value = null;
     failure.value = null;
     more.value = false;
+    focusedTeamKey.value = null;
     running = search ? clone(search) : null;
-    scouting = search ? createScouting(search, downloader, store) : null;
+    scouting = search
+      ? createScouting(search, downloader, store, parseLog)
+      : null;
     if (search) {
       void read(false);
     }
+  };
+
+  /** Imports local replay files (.html, .log, .json) straight into the Scouter workspace. */
+  const importLocalFiles = async (files: FileList | File[]) => {
+    const fileArray = [...files];
+    if (fileArray.length === 0) {
+      return;
+    }
+    const parsedBatch: ScoutedGame[] = [];
+    const ids: string[] = [];
+    const names = draft.value.names;
+    for (const file of fileArray) {
+      const text = await file.text();
+      const extracted = extractLocalReplay(file.name, text);
+      if (!extracted) {
+        continue;
+      }
+      try {
+        const game = parseLog ? await parseLog(extracted.log) : undefined;
+        const replay = readReplay(extracted, extracted.id, game);
+        if (known.has(replay.id)) {
+          continue;
+        }
+        known.add(replay.id);
+        seenFormats.set(replay.formatId, replay.formatName);
+        ids.push(replay.id);
+        parsedBatch.push(...scoutedGames(replay, names, true));
+      } catch {
+        // Ignore unparseable local files
+      }
+    }
+    if (parsedBatch.length === 0) {
+      failure.value = "No valid Showdown replay logs found in the dropped files";
+      return;
+    }
+    if (!state.value.search) {
+      const search: Search = {
+        ...clone(draft.value),
+        replays: [...new Set([...draft.value.replays, ...ids])],
+      };
+      running = clone(search);
+      scouting = null;
+      localMode.value = true;
+      state.value = { ...state.value, search };
+    }
+    appendBatch(parsedBatch);
+    placeFormats();
+    failure.value = null;
   };
 
   /** Scout: the search box becomes the search. */
@@ -247,8 +532,8 @@ export const useScout = (options: ScoutOptions = {}) => {
       return;
     }
     const tab =
-      state.value.tab === "profile" && search.names.length !== 1
-        ? "games"
+      state.value.tab === "profile" && search.names.length === 0
+        ? "teams"
         : state.value.tab;
     update({ search, tab }, true);
     start(search);
@@ -256,7 +541,25 @@ export const useScout = (options: ScoutOptions = {}) => {
 
   const openRecent = (entry: RecentSearch) => {
     draft.value = clone(entry.search);
+    // Clear leftover start-page refinements when opening a saved recent search
+    state.value = {
+      ...state.value,
+      refine: emptyRefinements(),
+    };
     scout();
+  };
+
+  const removeRecent = (search: Search) => {
+    recent.value = removeRecentSearch(search);
+  };
+
+  const clearRecent = () => {
+    recent.value = clearRecentSearches();
+  };
+
+  const clearCache = async () => {
+    await store.clear?.();
+    showToast({ text: "Cleared cached replays", undo: cloneState(state.value) });
   };
 
   const loadOlder = () => read(false);
@@ -266,7 +569,21 @@ export const useScout = (options: ScoutOptions = {}) => {
   /** Back to the empty page with every search option. */
   const reset = () => {
     draft.value = emptySearch();
-    update({ search: null, refine: emptyRefinements(), tab: "games" }, true);
+    showToast(null);
+    update(
+      {
+        search: null,
+        refine: emptyRefinements(),
+        tab: "teams",
+        sort: null,
+        reversed: false,
+        teamsAs: "list",
+        repeated: false,
+        statsFormat: null,
+        statsTable: "overview",
+      },
+      true,
+    );
     start(null);
   };
 
@@ -291,55 +608,100 @@ export const useScout = (options: ScoutOptions = {}) => {
       start(state.value.search);
     }
   });
-  onBeforeUnmount(() => controller?.abort());
+  onBeforeUnmount(() => {
+    controller?.abort();
+    clearTimeout(toastTimer);
+    workerParser?.dispose();
+  });
 
   // ------------------------------------------------------------ the filters, at once
 
-  const shown = computed(() => {
+  const compiledHas = computed(() => compile(state.value.refine.has));
+  const compiledAgainst = computed(() => compile(state.value.refine.against));
+  const parsedText = computed(() => parseText(state.value.refine.text));
+
+  /** Filtered by every refinement except Formats, so Profile's Formats card respects Month/Opponent/etc. */
+  const shownIgnoringFormats = computed(() => {
     const filter = state.value.refine;
-    const has = compile(filter.has);
-    const against = compile(filter.against);
+    const has = compiledHas.value;
+    const against = compiledAgainst.value;
+    const text = parsedText.value;
+    const hasText = text.mine.length > 0 || text.theirs.length > 0;
     const opponent = toId(filter.opponent);
     const players = new Set(filter.players.map((name) => toId(name)));
-    const formats = new Set(filter.formats);
-    return loaded.value.filter(
-      (scouted) =>
-        (formats.size === 0 || formats.has(scouted.game.format)) &&
-        (players.size === 0 ||
-          (scouted.searched !== null && players.has(toId(scouted.searched)))) &&
-        (opponent === "" ||
-          toId(scouted.mine.opponent.alt).includes(opponent)) &&
-        meets(scouted.mine.team, has) &&
-        meets(scouted.mine.opponent.team, against) &&
-        (filter.outcome === "any" || scouted.result === filter.outcome) &&
-        (filter.ended === "any" ||
-          scouted.game.details?.end === filter.ended) &&
-        (filter.rated === "any" ||
-          (filter.rated === "rated") === scouted.replay.game.rated),
+    return loaded.value.filter((scouted) => {
+      if (
+        players.size > 0 &&
+        (scouted.searched === null || !players.has(toId(scouted.searched)))
+      ) {
+        return false;
+      }
+      if (
+        opponent !== "" &&
+        !toId(scouted.mine.opponent.alt).includes(opponent)
+      ) {
+        return false;
+      }
+      if (filter.outcome !== "any" && scouted.result !== filter.outcome) {
+        return false;
+      }
+      if (
+        filter.ended !== "any" &&
+        scouted.game.details?.end !== filter.ended
+      ) {
+        return false;
+      }
+      if (
+        filter.rated !== "any" &&
+        (filter.rated === "rated") !== scouted.replay.game.rated
+      ) {
+        return false;
+      }
+      if (filter.source !== "any") {
+        const tour = isSmogTours(scouted.game.id);
+        if (filter.source === "smogtours" && !tour) {
+          return false;
+        }
+        if (filter.source === "ladder" && tour) {
+          return false;
+        }
+      }
+      if (filter.minRating > 0 && scouted.game.rating < filter.minRating) {
+        return false;
+      }
+      if (
+        filter.month !== "" &&
+        monthOfTime(scouted.replay.time) !== filter.month
+      ) {
+        return false;
+      }
+      if (
+        !meets(scouted.mine.team, has) ||
+        !meets(scouted.mine.opponent.team, against)
+      ) {
+        return false;
+      }
+      if (hasText && !meetsText(scouted.mine, text)) {
+        return false;
+      }
+      return true;
+    });
+  });
+
+  const shown = computed(() => {
+    const selectedFormats = new Set(state.value.refine.formats);
+    if (selectedFormats.size === 0) {
+      return shownIgnoringFormats.value;
+    }
+    return shownIgnoringFormats.value.filter((scouted) =>
+      selectedFormats.has(scouted.game.format),
     );
   });
 
   const refinements = computed(() => countRefinements(state.value.refine));
 
-  const sortValue = (scouted: ScoutedGame): number | string => {
-    switch (state.value.sort) {
-      case "format": {
-        return formatName(scouted.game.format);
-      }
-      case "player": {
-        return scouted.mine.alt.toLowerCase();
-      }
-      case "rating": {
-        return -scouted.game.rating;
-      }
-      case "views": {
-        return -scouted.game.views;
-      }
-      default: {
-        return -scouted.game.time;
-      }
-    }
-  };
+  const gameSort = computed(() => effectiveSortFor(state.value, "games"));
+  const teamSort = computed(() => effectiveSortFor(state.value, "teams"));
 
   /** The Games tab: each replay once, seen from the first side it is about. */
   const games = computed(() => {
@@ -351,18 +713,52 @@ export const useScout = (options: ScoutOptions = {}) => {
       seen.add(scouted.game.id);
       return true;
     });
+    const key = gameSort.value;
     const sign = state.value.reversed ? -1 : 1;
-    return list
-      .map((scouted) => ({ scouted, key: sortValue(scouted) }))
-      .sort((a, b) => {
-        if (a.key === b.key) {
-          return b.scouted.game.time - a.scouted.game.time;
+    return [...list].sort((a, b) => {
+      if (key === "rating" && (a.game.rating === 0) !== (b.game.rating === 0)) {
+        return a.game.rating === 0 ? 1 : -1;
+      }
+      let difference = 0;
+      switch (key) {
+        case "format": {
+          difference = byText(
+            formatName(a.game.format),
+            formatName(b.game.format),
+          );
+          break;
         }
-        return (a.key < b.key ? -1 : 1) * sign;
-      })
-      .map(({ scouted }) => scouted);
+        case "player": {
+          difference = byText(a.mine.alt, b.mine.alt);
+          break;
+        }
+        case "rating": {
+          difference = b.game.rating - a.game.rating;
+          break;
+        }
+        case "views": {
+          difference = b.game.views - a.game.views;
+          break;
+        }
+        case "turns": {
+          difference =
+            (b.game.details?.turns ?? 0) - (a.game.details?.turns ?? 0);
+          break;
+        }
+        default: {
+          difference = b.game.time - a.game.time;
+          break;
+        }
+      }
+      if (difference !== 0) {
+        return difference * sign;
+      }
+      return b.game.time - a.game.time;
+    });
   });
 
+  /** O(N) unique Team count so the header never triggers full Team merging on the Games/Stats tabs. */
+  const teamCount = computed(() => countUniqueTeams(shown.value));
   const allTeams = computed<ScoutTeam[]>(() => teamsOf(shown.value));
   const teams = computed(() =>
     state.value.repeated
@@ -377,20 +773,23 @@ export const useScout = (options: ScoutOptions = {}) => {
   const theirSides = computed(() =>
     loaded.value.map((scouted) => scouted.mine.opponent),
   );
-  const vocabulary = computed(() => vocabularyOf(mySides.value));
-  const theirVocabulary = computed(() => vocabularyOf(theirSides.value));
   const carriersOfMine = (pokemon: string[]) =>
     carriersOf(mySides.value, pokemon);
   const carriersOfTheirs = (pokemon: string[]) =>
     carriersOf(theirSides.value, pokemon);
 
-  const highlight = computed<Highlight>(() => {
+  /** Hoisted per-side highlights so GameCards never re-allocate Maps on every render. */
+  const hasHighlight = computed<Highlight>(() => {
     const marks: Highlight = new Map();
     for (const condition of state.value.refine.has.flat()) {
       if (!condition.exclude) {
         marks.set(toId(condition.on ?? condition.name), "has");
       }
     }
+    return marks;
+  });
+  const againstHighlight = computed<Highlight>(() => {
+    const marks: Highlight = new Map();
     for (const condition of state.value.refine.against.flat()) {
       if (!condition.exclude) {
         marks.set(toId(condition.on ?? condition.name), "against");
@@ -398,20 +797,41 @@ export const useScout = (options: ScoutOptions = {}) => {
     }
     return marks;
   });
+  const highlight = computed<Highlight>(
+    () => new Map([...againstHighlight.value, ...hasHighlight.value]),
+  );
 
   /** A statistics row or a profile entry asks for the Games of Teams with these Conditions. */
-  const require = (conditions: Refinements["has"][number]) => {
-    const groups = state.value.refine.has;
-    update({
-      tab: "games",
-      refine: {
-        ...state.value.refine,
-        has:
-          groups.length === 0
-            ? [conditions]
-            : groups.map((group) => [...group, ...conditions]),
+  const require = (
+    conditions: Condition[],
+    about?: string,
+    againstConditions?: Condition[],
+  ) => {
+    const nextRefine: Refinements = {
+      ...state.value.refine,
+      has:
+        conditions.length > 0
+          ? withConditionsInAll(state.value.refine.has, conditions)
+          : state.value.refine.has,
+      against:
+        againstConditions && againstConditions.length > 0
+          ? withConditionsInAll(state.value.refine.against, againstConditions)
+          : state.value.refine.against,
+    };
+    update(
+      {
+        tab: "games",
+        refine: nextRefine,
       },
-    });
+      false,
+      about ? `Showing Games with ${about}` : "Filtered Games",
+    );
+  };
+
+  /** Jumps to the Teams tab and expands the specific Team card. */
+  const openTeam = (teamKeyValue: string) => {
+    focusedTeamKey.value = teamKeyValue;
+    update({ tab: "teams" });
   };
 
   const setOutcome = (outcome: Outcome) => refine({ outcome });
@@ -422,8 +842,16 @@ export const useScout = (options: ScoutOptions = {}) => {
     update,
     refine,
     clearRefinements,
+    toast,
+    undo,
+    dismissToast,
     scout,
     openRecent,
+    removeRecent,
+    clearRecent,
+    clearCache,
+    importLocalFiles,
+    localMode,
     reset,
     loadOlder,
     loadAll,
@@ -435,10 +863,15 @@ export const useScout = (options: ScoutOptions = {}) => {
     more,
     loaded,
     replayCount,
+    oldestTime,
     formatOrder,
     recent,
     shown,
+    shownIgnoringFormats,
     games,
+    gameSort,
+    teamSort,
+    teamCount,
     teams,
     allTeams,
     sides,
@@ -448,6 +881,10 @@ export const useScout = (options: ScoutOptions = {}) => {
     carriersOfMine,
     carriersOfTheirs,
     highlight,
+    hasHighlight,
+    againstHighlight,
+    focusedTeamKey,
+    openTeam,
     require,
     setOutcome,
     formatName,

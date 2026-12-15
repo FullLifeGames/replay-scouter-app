@@ -13,14 +13,15 @@
           class="tt-chip text"
           :class="{ on: entry === shownFormat }"
           :aria-pressed="entry === shownFormat"
+          :title="formatName(entry)"
           @click="emit('update:format', entry)"
         >
-          {{ formatName(entry) }}
+          {{ shortenFormatName(formatName(entry)) }}
         </button>
       </div>
       <span class="tt-muted tt-small"
-        >Stats show one Format at a time, so that Formats do not mix. Matches,
-        Teams and Tournaments show all chosen Formats together.</span
+        >Stats show one Format at a time, so that Formats do not mix. The other
+        tabs show all chosen Formats together.</span
       >
     </div>
     <div class="tt-line">
@@ -57,7 +58,10 @@
     <StatsOverview
       v-if="shownTable === 'overview'"
       :sides="shownSides"
-      @require="(conditions, about) => emit('require', conditions, about)"
+      @require="
+        (conditions, about, against) =>
+          emit('require', conditions, about, against)
+      "
     />
     <UsageOverTime v-else-if="shownTable === 'time'" :sides="shownSides" />
     <StatsTable
@@ -65,14 +69,17 @@
       :key="shownTable"
       :sides="shownSides"
       :kind="shownTable"
-      @require="(conditions, about) => emit('require', conditions, about)"
+      @require="
+        (conditions, about, against) =>
+          emit('require', conditions, about, against)
+      "
     />
   </div>
 </template>
 
 <script setup lang="ts">
 import type { Condition } from "@/tournament/filter";
-import type { GameSide } from "@/tournament/model";
+import { shortenFormatName, type GameSide } from "@/tournament/model";
 import { tableKinds } from "@/tournament/statistics";
 import { allowsTera } from "@/util/formats";
 
@@ -92,8 +99,8 @@ const properties = withDefaults(
 const emit = defineEmits<{
   "update:format": [value: string];
   "update:table": [value: string];
-  /** Asks for the Matches of Teams that meet the Conditions; `about` says what they describe. */
-  require: [conditions: Condition[], about: string];
+  /** Asks for the Games/Matches of Teams that meet the Conditions; `about` says what they describe. */
+  require: [conditions: Condition[], about: string, against?: Condition[]];
 }>();
 
 /**
@@ -166,8 +173,16 @@ const shownSides = computed(() =>
     ? properties.sides.filter((side) => side.game.format === shownFormat.value)
     : properties.sides,
 );
+import { statsContextKey } from "./scouting";
+
+const statsContext = inject(statsContextKey, null);
+
 const groups = computed(() =>
-  allGroups.filter((group) => !group.tera || allowsTera(shownFormat.value)),
+  allGroups.filter(
+    (group) =>
+      (!group.tera || allowsTera(shownFormat.value)) &&
+      (!statsContext?.hideWinRate || !group.ids.includes("leads")),
+  ),
 );
 const shownGroup = computed(
   () =>

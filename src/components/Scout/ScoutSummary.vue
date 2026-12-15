@@ -14,10 +14,6 @@
       <span class="tt-label">Turns on average</span
       ><b>{{ summary.averageTurns || "–" }}</b>
     </div>
-    <div class="tt-card tt-kpi">
-      <span class="tt-label">Ended by forfeit</span
-      ><b>{{ percent(summary.forfeits, summary.games) }}</b>
-    </div>
     <div v-if="tera" class="tt-card tt-kpi">
       <span class="tt-label">Tera, turn on average</span
       ><b>{{ summary.teraTurn || "–" }}</b>

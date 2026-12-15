@@ -143,6 +143,8 @@ export interface TableKind {
   keysOf: (team: Team, side: GameSide) => string[];
   /** What a Team must have to be counted in the row with this key. */
   conditions: (key: string) => Condition[];
+  /** Optional Conditions on the opposing side (e.g. Lead vs lead). */
+  againstConditions?: (key: string) => Condition[];
 }
 
 const has = (kind: TokenKind, name: string, on?: string): Condition =>
@@ -282,7 +284,15 @@ export const tableKinds: TableKind[] = [
       key
         .split(leadPairSeparator)[0]
         .split(" + ")
-        .map((name) => has("pokemon", name)),
+        .filter(Boolean)
+        .map((name) => has("lead", name)),
+    againstConditions: (key) => {
+      const opposing = key.split(leadPairSeparator)[1] ?? "";
+      return opposing
+        .split(" + ")
+        .filter(Boolean)
+        .map((name) => has("lead", name));
+    },
   },
 ];
 
