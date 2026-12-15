@@ -73,3 +73,15 @@ _Avoid_: Old view, legacy view
 **Scouting**:
 Reading the Teams and the course of Games from their replays: in the browser for the new Scouter, on the server for the Classic view and the tournament views.
 _Avoid_: Crawling, parsing
+
+**Opponent**:
+The Alt on the other side of a Game, seen from the Player being scouted.
+_Avoid_: Rival, enemy, foe
+
+**Profile**:
+How one scouted Player plays across the Games read: the Pokémon they bring most, their Formats, Leads, Tera types and the Opponents they meet most.
+_Avoid_: Stats (for this summary), overview
+
+**Leave out**:
+To narrow a list by dropping the Games with a Format, Pokémon, Lead, Tera type or Opponent, instead of keeping only those.
+_Avoid_: Exclude (in the UI), invert, negate

@@ -40,7 +40,7 @@
     <div v-if="alternative" class="tt-small tt-muted">or a Team with</div>
     <SuggestInput
       :id="id"
-      placeholder="Pokémon, move, item, ability… (- excludes)"
+      placeholder="Pokémon, move, item, ability… (- leaves out)"
       :options="options"
       @pick="add"
     />

@@ -143,7 +143,7 @@
         </div>
         <SuggestInput
           id="sv-opponent"
-          placeholder="Any opponent (- excludes)"
+          placeholder="Any opponent (- leaves out)"
           :options="opponentOptions"
           @pick="
             (suggestion, exclude) => addOpponent(suggestion.value, exclude)
