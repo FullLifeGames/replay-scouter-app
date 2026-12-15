@@ -21,6 +21,7 @@ import {
 import { compile, meets, meetsText, parseText } from "@/tournament/query";
 import { carriersOf, type Vocabulary } from "@/tournament/statistics";
 import type { Highlight } from "@/tournament/useTournamentView";
+import { withOrWithout } from "@/util/leaveOut";
 import {
   countUniqueTeams,
   isSmogTours,
@@ -44,9 +45,11 @@ import {
   canSearch,
   clearRecentSearches,
   countRefinements,
+  deeper,
   effectiveSortFor,
   emptyRefinements,
   emptySearch,
+  formatFits,
   isLocalReplay,
   linkableSearch,
   localReplayPrefix,
@@ -57,6 +60,7 @@ import {
   removeRecentSearch,
   sameSearch,
   toScoutQuery,
+  type Depth,
   type RecentSearch,
   type Refinements,
   type ScoutState,
@@ -104,6 +108,7 @@ const cloneState = (value: ScoutState): ScoutState => ({
     ...value.refine,
     formats: [...value.refine.formats],
     players: [...value.refine.players],
+    opponents: [...value.refine.opponents],
     has: value.refine.has.map((group) => group.map((entry) => ({ ...entry }))),
     against: value.refine.against.map((group) =>
       group.map((entry) => ({ ...entry })),
@@ -284,8 +289,10 @@ export const useScout = (options: ScoutOptions = {}) => {
     undoText?: string,
   ) => {
     const previous = undoText ? cloneState(state.value) : null;
+    // a tab is a page of its own for the browser's Back; filters change the current entry
+    const newTab = patch.tab !== undefined && patch.tab !== state.value.tab;
     state.value = { ...state.value, ...patch };
-    writeUrl(push);
+    writeUrl(push || newTab);
     if (undoText && previous) {
       showToast({ text: undoText, undo: previous });
     }
@@ -336,6 +343,10 @@ export const useScout = (options: ScoutOptions = {}) => {
   let scouting: Scouting | null = null;
   let running: Search | null = null;
   let controller: AbortController | null = null;
+  /** Pages of the running search read so far. */
+  let pagesRead = 0;
+  /** Stop was pressed: the depth becomes what was read. */
+  let stopped = false;
 
   const formatName = (id: string) =>
     knownFormats.get(id) ?? seenFormats.get(id) ?? id;
@@ -394,8 +405,8 @@ export const useScout = (options: ScoutOptions = {}) => {
   /** Adaptive flush cadence: snappy for first 60 games, calmer during large "Load all" runs. */
   const flushDelay = () => (loaded.value.length < 60 ? 100 : 350);
 
-  /** Reads the next page of the search, or with `all` every page left. */
-  const read = async (all: boolean) => {
+  /** Reads the pages of the search up to `depth`, or every page with "all". */
+  const read = async (depth: Depth) => {
     const current = scouting;
     const search = running;
     if (!current || !search || loading.value) {
@@ -436,9 +447,14 @@ export const useScout = (options: ScoutOptions = {}) => {
         if (scouting !== current) {
           return;
         }
+        pagesRead += 1;
         placeFormats();
         more.value = current.more();
-      } while (all && more.value && !signal.aborted);
+      } while (
+        (depth === "all" || pagesRead < depth) &&
+        more.value &&
+        !signal.aborted
+      );
       if (!signal.aborted) {
         remember(search);
       }
@@ -455,7 +471,11 @@ export const useScout = (options: ScoutOptions = {}) => {
         loading.value = false;
         controller = null;
         paused.value = null;
+        if (stopped) {
+          update({ depth: Math.max(1, pagesRead) });
+        }
       }
+      stopped = false;
     }
   };
 
@@ -476,12 +496,14 @@ export const useScout = (options: ScoutOptions = {}) => {
     failure.value = null;
     more.value = false;
     focusedTeamKey.value = null;
+    pagesRead = 0;
+    stopped = false;
     running = search ? clone(search) : null;
     scouting = search
       ? createScouting(search, downloader, store, parseLog)
       : null;
     if (search) {
-      void read(false);
+      void read(state.value.depth);
     }
   };
 
@@ -544,7 +566,7 @@ export const useScout = (options: ScoutOptions = {}) => {
       state.value.tab === "profile" && search.names.length === 0
         ? "teams"
         : state.value.tab;
-    update({ search, tab }, true);
+    update({ search, tab, depth: 1 }, true);
     start(search);
   };
 
@@ -574,9 +596,21 @@ export const useScout = (options: ScoutOptions = {}) => {
     });
   };
 
-  const loadOlder = () => read(false);
-  const loadAll = () => read(true);
-  const stop = () => controller?.abort();
+  const loadDeeper = (depth: Depth) => {
+    if (loading.value) {
+      return;
+    }
+    update({ depth });
+    void read(depth);
+  };
+  const loadOlder = () => loadDeeper(pagesRead + 1);
+  const loadAll = () => loadDeeper("all");
+  const stop = () => {
+    if (controller) {
+      stopped = true;
+      controller.abort();
+    }
+  };
 
   /** Back to the empty page with every search option. */
   const reset = () => {
@@ -585,6 +619,7 @@ export const useScout = (options: ScoutOptions = {}) => {
     update(
       {
         search: null,
+        depth: 1,
         refine: emptyRefinements(),
         tab: "teams",
         sort: null,
@@ -611,8 +646,19 @@ export const useScout = (options: ScoutOptions = {}) => {
         // the same search, shown otherwise; a link cannot hold the replays of the visitor's own files
         const ownFiles =
           running?.replays.some((id) => isLocalReplay(id)) ?? false;
-        state.value =
-          ownFiles && running ? { ...parsed, search: clone(running) } : parsed;
+        // the Games read stay: an older entry of the browser's history reads no less
+        const reading = state.value.depth;
+        const depth = deeper(parsed.depth, reading);
+        state.value = {
+          ...parsed,
+          search: ownFiles && running ? clone(running) : parsed.search,
+          depth,
+        };
+        if (depth === reading) {
+          writeUrl(false);
+        } else {
+          void read(depth);
+        }
         return;
       }
       state.value = parsed;
@@ -703,12 +749,12 @@ export const useScout = (options: ScoutOptions = {}) => {
   });
 
   const shown = computed(() => {
-    const selectedFormats = new Set(state.value.refine.formats);
-    if (selectedFormats.size === 0) {
+    const formats = state.value.refine.formats;
+    if (formats.length === 0) {
       return shownIgnoringFormats.value;
     }
     return shownIgnoringFormats.value.filter((scouted) =>
-      selectedFormats.has(scouted.game.format),
+      formatFits(formats, scouted.game.format),
     );
   });
 
@@ -838,7 +884,9 @@ export const useScout = (options: ScoutOptions = {}) => {
         refine: nextRefine,
       },
       false,
-      about ? `Showing Games with ${about}` : "Filtered Games",
+      about
+        ? `Showing Games ${withOrWithout(conditions)} ${about}`
+        : "Filtered Games",
     );
   };
 

@@ -217,6 +217,20 @@ describe("the Tournament Teams page", () => {
     expect(text).toContain("https://replay.pokemonshowdown.com/gen9ou-1");
   });
 
+  it("shows the Matches of a usage row on a click, and the ones without it on Ctrl+click", async () => {
+    await open("/tournamentTeams?f=gen9ou&tab=stats&st=pokemon");
+    expect(textOf(wrapper)).toContain("Ctrl+click leaves out");
+    const row = () =>
+      wrapper
+        .findAll(".tt-rowname")
+        .find((button) => button.text() === "Gholdengo")!;
+    await row().trigger("click", { ctrlKey: true });
+    await flushPromises();
+    // Matches is the default tab: the URL leaves it out
+    expect(router.currentRoute.value.query.has).toBe("-Gholdengo");
+    expect(router.currentRoute.value.query.tab).toBeUndefined();
+  });
+
   it("shows a usage table in the Classic text format", async () => {
     await open("/tournamentTeams?f=gen9ou&tab=stats&st=pokemon");
     expect(wrapper.findAll("table.tt-st tbody tr").length).toBeGreaterThan(0);

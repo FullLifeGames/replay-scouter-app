@@ -375,7 +375,8 @@ const activeFilterChips = computed<FilterChip[]>(() => {
     chips.push({
       id: `fmt:${format}`,
       kind: "Format",
-      label: scout.shortFormat(format),
+      label: scout.shortFormat(format.replace(/^-/, "")),
+      exclude: format.startsWith("-"),
       remove: () =>
         scout.refine({
           formats: refine.formats.filter((other) => other !== format),

@@ -107,6 +107,10 @@
 .sv-fbar { display: grid; grid-template-columns: 96px 1fr auto; gap: 6px; align-items: center; width: 100%; border: 0; background: none; color: inherit; padding: 3px 5px; border-radius: 6px; font-size: 12.5px; text-align: left; }
 .sv-fbar .tt-bar { width: 100%; }
 .sv-fbar:hover, .sv-fbar.on { background: var(--tt-accent-soft); }
+.sv-fbar.neg { background: var(--tt-lose-soft); }
+.sv-fbar.neg > span:first-child { color: var(--tt-lose); text-decoration: line-through; }
+/* a card's label with the click hint on the right */
+.sv-plabel { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .sv-kvlink { display: inline-flex; align-items: center; gap: 4px; text-align: left; }
 .sv-minis { display: inline-flex; align-items: center; gap: 2px; margin-right: 2px; vertical-align: middle; }
 .sv-profile .tt-kv > div > span:last-child { white-space: nowrap; }

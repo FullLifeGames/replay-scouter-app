@@ -15,7 +15,12 @@
       </div>
 
       <div class="tt-field">
-        <span class="tt-label">Formats in the results</span>
+        <div class="tt-line" style="justify-content: space-between">
+          <span class="tt-label">Formats in the results</span>
+          <span v-if="formatRows.length > 0" class="tt-muted tt-small">{{
+            leaveOutHint
+          }}</span>
+        </div>
         <div
           v-if="formatRows.length === 0 && scout.loading.value"
           class="tt-muted tt-small"
@@ -28,10 +33,21 @@
             :key="row.id"
             type="button"
             class="tt-chip text"
-            :class="{ on: refine.formats.includes(row.id) }"
+            :class="{
+              on: refine.formats.includes(row.id),
+              neg: refine.formats.includes(`-${row.id}`),
+            }"
             :aria-pressed="refine.formats.includes(row.id)"
-            :title="scout.formatName(row.id)"
-            @click="toggle('formats', row.id)"
+            :title="`${scout.formatName(row.id)} · ${leaveOutKey}+click: the Games without`"
+            @click="
+              scout.refine({
+                formats: toggledFormat(
+                  refine.formats,
+                  row.id,
+                  leavesOut($event),
+                ),
+              })
+            "
           >
             {{ scout.shortFormat(row.id) }}
             <span class="tt-muted">{{ formatCount(row.games) }}</span>
@@ -189,11 +205,17 @@
 
 <script setup lang="ts">
 import { isSmogTours, opponentsOf } from "@/scout/games";
-import { withOpponent, type Rated, type ReplaySource } from "@/scout/search";
+import {
+  toggledFormat,
+  withOpponent,
+  type Rated,
+  type ReplaySource,
+} from "@/scout/search";
 import type { ScoutView } from "@/scout/useScout";
 import type { Outcome } from "@/tournament/filter";
 import { formatCount, toId } from "@/tournament/model";
 import type { Suggestion } from "@/tournament/suggestions";
+import { leaveOutHint, leaveOutKey, leavesOut } from "@/util/leaveOut";
 
 const properties = defineProps<{ scout: ScoutView }>();
 
@@ -336,15 +358,6 @@ const togglePlayer = (name: string) => {
     players: chosen.some((other) => toId(other) === id)
       ? chosen.filter((other) => toId(other) !== id)
       : [...chosen, name],
-  });
-};
-
-const toggle = (key: "formats", value: string) => {
-  const chosen = refine.value[key];
-  properties.scout.refine({
-    [key]: chosen.includes(value)
-      ? chosen.filter((other) => other !== value)
-      : [...chosen, value],
   });
 };
 </script>

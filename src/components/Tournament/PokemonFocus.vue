@@ -78,8 +78,13 @@
       <button
         type="button"
         class="tt-btn primary"
+        :title="`${leaveOutKey}+click: the ${unit} without ${name}`"
         @click="
-          emit('require', [{ kind: 'pokemon', name, exclude: false }], name)
+          emit(
+            'require',
+            [{ kind: 'pokemon', name, exclude: leavesOut($event) }],
+            name,
+          )
         "
       >
         Show its {{ unit }} →
@@ -89,6 +94,7 @@
 </template>
 
 <script setup lang="ts">
+import { leaveOutKey, leavesOut } from "@/util/leaveOut";
 import type { Condition } from "@/tournament/filter";
 import { formatCount, type GameSide } from "@/tournament/model";
 import {

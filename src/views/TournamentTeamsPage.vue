@@ -137,6 +137,7 @@ import {
 } from "@/tournament/filter";
 import { dateOfDay, formatCount } from "@/tournament/model";
 import { provideTournamentView } from "@/tournament/useTournamentView";
+import { withOrWithout } from "@/util/leaveOut";
 
 const view = provideTournamentView();
 provide(statsContextKey, { unit: "Matches" });
@@ -233,7 +234,7 @@ const showMatches = (
           ? withConditionsInAll(state.value.against, against)
           : state.value.against,
     },
-    `Showing Matches with ${about}`,
+    `Showing Matches ${withOrWithout(conditions)} ${about}`,
   );
 
 const activeFilterChips = computed<FilterChip[]>(() => {

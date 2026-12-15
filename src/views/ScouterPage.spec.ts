@@ -9,6 +9,18 @@ import ScouterPage from "./ScouterPage.vue";
 
 const day = 86_400;
 
+/** Replays a page holds: 1 in the tests of reading deeper, so Histriman's two replays are two pages. */
+const paging = vi.hoisted(() => ({ size: 200 }));
+vi.mock("@/scout/scouting", async (original) => {
+  const actual = await original<typeof import("@/scout/scouting")>();
+  return {
+    ...actual,
+    get pageSize() {
+      return paging.size;
+    },
+  };
+});
+
 /** Showdown's replay site: Histriman's two Gen 9 OU replays and one Gen 4 OU replay of starmaster's. */
 const replays: Record<
   string,
@@ -122,6 +134,7 @@ describe("the Replay Scouter page", () => {
     wrapper.unmount();
     vi.unstubAllGlobals();
     vi.useRealTimers();
+    paging.size = 200;
   });
 
   it("starts with streamlined options and scouts directly into Teams by default", async () => {
@@ -333,6 +346,104 @@ describe("the Replay Scouter page", () => {
     await wrapper.get(".sv-fgrid .tt-chip.neg .name").trigger("click");
     await settle();
     expect(router.currentRoute.value.query.opp).toBe("hylyght");
+    expect(wrapper.findAll(".tt-match")).toHaveLength(2);
+  });
+
+  it("leaves an opponent, a Format or a Pokémon out on Ctrl+click in Profile, and keeps only them on a click", async () => {
+    const rival = () =>
+      wrapper
+        .findAll(".sv-pcard .tt-kv button")
+        .find((button) => button.text() === "hylyght")!;
+    await open("/replayScouter?name=Histriman&tab=profile");
+    expect(textOf(wrapper.get(".sv-profile"))).toContain(
+      "Ctrl+click leaves out",
+    );
+
+    await rival().trigger("click", { ctrlKey: true });
+    await settle();
+    expect(router.currentRoute.value.query).toMatchObject({
+      opp: "-hylyght",
+    });
+
+    wrapper.unmount();
+    await open("/replayScouter?name=Histriman&tab=profile");
+    await rival().trigger("click");
+    await settle();
+    expect(router.currentRoute.value.query).toMatchObject({ opp: "hylyght" });
+
+    const tile = wrapper.get(".sv-ptile");
+    const mon = textOf(tile.get(".sv-ptilename"));
+    await tile.trigger("click", { metaKey: true });
+    await settle();
+    expect(router.currentRoute.value.query).toMatchObject({
+      has: `-${mon}`,
+      tab: "games",
+    });
+
+    wrapper.unmount();
+    await open("/replayScouter?name=Histriman&tab=profile");
+    await wrapper.get(".sv-fbar").trigger("click", { ctrlKey: true });
+    await settle();
+    expect(router.currentRoute.value.query).toMatchObject({ in: "-gen9ou" });
+    expect(textOf(wrapper.get(".tt-activebar .tt-chip.neg"))).toContain(
+      "SV OU",
+    );
+  });
+
+  it("goes Back to the tab before, with the Games read", async () => {
+    await open("/replayScouter?name=Histriman");
+    await tab("Games");
+    await tab("Stats");
+    router.back();
+    await settle();
+    expect(router.currentRoute.value.query).toEqual({
+      name: "Histriman",
+      tab: "games",
+    });
+    expect(wrapper.findAll(".tt-match")).toHaveLength(2);
+    router.back();
+    await settle();
+    expect(router.currentRoute.value.query).toEqual({ name: "Histriman" });
+    expect(wrapper.findAll(".tt-teamrow")).toHaveLength(1);
+  });
+
+  it("reads a search as deep as before when the browser goes Back to it", async () => {
+    paging.size = 1;
+    await open("/replayScouter?name=Histriman&tab=games");
+    expect(wrapper.findAll(".tt-match")).toHaveLength(1);
+    await wrapper
+      .findAll("button")
+      .find((button) => button.text() === "Load all")!
+      .trigger("click");
+    await settle();
+    expect(wrapper.findAll(".tt-match")).toHaveLength(2);
+    expect(router.currentRoute.value.query.pages).toBe("all");
+
+    await router.push({
+      path: "/replayScouter",
+      query: { name: "starmaster", tab: "games" },
+    });
+    await settle();
+    expect(wrapper.findAll(".tt-match")).toHaveLength(1);
+
+    router.back();
+    await settle();
+    expect(router.currentRoute.value.query).toMatchObject({
+      name: "Histriman",
+      pages: "all",
+    });
+    expect(wrapper.findAll(".tt-match")).toHaveLength(2);
+  });
+
+  it("reads one more page with Load older, and says so in the URL", async () => {
+    paging.size = 1;
+    await open("/replayScouter?name=Histriman&tab=games");
+    await wrapper
+      .findAll("button")
+      .find((button) => button.text().includes("older"))!
+      .trigger("click");
+    await settle();
+    expect(router.currentRoute.value.query.pages).toBe("2");
     expect(wrapper.findAll(".tt-match")).toHaveLength(2);
   });
 

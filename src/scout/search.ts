@@ -36,7 +36,7 @@ export type ScoutTab = "teams" | "games" | "stats" | "profile";
 export interface Refinements {
   /** Instant free-text query across Pokémon, moves, items, abilities, opponent ("vs", "-"). */
   text: string;
-  /** Formats among the results. */
+  /** Formats among the results: "gen9ou" keeps only the chosen ones, "-gen9ou" leaves its Games out. */
   formats: string[];
   /** Searched names, when several were searched. */
   players: string[];
@@ -58,9 +58,18 @@ export interface Refinements {
   month: string;
 }
 
+/** How far a search is read: pages of replays, newest first, or all of them. */
+export type Depth = number | "all";
+
+/** The deeper of two depths. */
+export const deeper = (a: Depth, b: Depth): Depth =>
+  a === "all" || b === "all" ? "all" : Math.max(a, b);
+
 export interface ScoutState {
   /** What was searched; null before the first search. */
   search: Search | null;
+  /** How far the search is read: a link, the browser's Back and a reload read as far again. */
+  depth: Depth;
   refine: Refinements;
   tab: ScoutTab;
   /** Explicit sort chosen by the visitor; null uses each tab's natural default (Teams: games, Games: date). */
@@ -126,6 +135,7 @@ export const emptyRefinements = (): Refinements => ({
 
 export const defaultScoutState = (): ScoutState => ({
   search: null,
+  depth: 1,
   refine: emptyRefinements(),
   tab: "teams",
   sort: null,
@@ -192,6 +202,30 @@ export const sameSearch = (a: Search | null, b: Search | null): boolean => {
     sameArray(normalizedList(a.formats), normalizedList(b.formats)) &&
     sameArray(normalizedRaw(a.replays), normalizedRaw(b.replays))
   );
+};
+
+// ---------------------------------------------------------------- Formats
+
+/** Whether a Game of this Format stays: see `Refinements.formats`. */
+export const formatFits = (formats: string[], format: string) => {
+  if (formats.includes(`-${format}`)) {
+    return false;
+  }
+  const kept = formats.filter((entry) => !entry.startsWith("-"));
+  return kept.length === 0 || kept.includes(format);
+};
+
+/** The Formats after a click on one: a click keeps it or lets it go, with `exclude` it is left out or let go. */
+export const toggledFormat = (
+  formats: string[],
+  format: string,
+  exclude: boolean,
+) => {
+  const entry = exclude ? `-${format}` : format;
+  const others = formats.filter(
+    (other) => other !== format && other !== `-${format}`,
+  );
+  return formats.includes(entry) ? others : [...others, entry];
 };
 
 // ---------------------------------------------------------------- opponents
@@ -307,7 +341,11 @@ export const parseScoutState = (query: Record<string, unknown>): ScoutState => {
 
   const refine = state.refine;
   refine.text = whole(query.q).trim();
-  refine.formats = unique(values(query.in).map((id) => toId(id)));
+  refine.formats = unique(
+    values(query.in).map((id) =>
+      id.startsWith("-") ? `-${toId(id)}` : toId(id),
+    ),
+  );
   refine.players = unique(values(query.pl));
   // Classic view links call them "opponent"
   const opponents =
@@ -363,6 +401,9 @@ export const parseScoutState = (query: Record<string, unknown>): ScoutState => {
   state.repeated = first(query.rep) === "1";
   state.statsFormat = first(query.sf) || null;
   state.statsTable = first(query.st) || "overview";
+  const pages = first(query.pages);
+  state.depth =
+    pages === "all" ? "all" : Math.max(1, Number.parseInt(pages, 10) || 1);
   return state;
 };
 
@@ -381,6 +422,7 @@ export const toScoutQuery = (state: ScoutState): Record<string, string> => {
     set("replay", search.replays.join(","));
     set("from", search.since);
     set("to", search.until);
+    set("pages", String(state.depth), "1");
   }
   const refine = state.refine;
   set("q", refine.text.trim());

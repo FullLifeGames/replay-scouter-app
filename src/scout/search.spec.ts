@@ -1,6 +1,7 @@
 import {
   defaultScoutState,
   emptySearch,
+  formatFits,
   isLinkableReplay,
   isLocalReplay,
   linkableSearch,
@@ -16,6 +17,7 @@ import {
   searchLabel,
   toClassicQuery,
   toScoutQuery,
+  toggledFormat,
   withOpponent,
   type ScoutState,
 } from "./search";
@@ -31,6 +33,7 @@ describe("the page in its URL", () => {
         since: "2026-01-01",
         until: "2026-06-30",
       },
+      depth: "all",
       refine: {
         text: "kingambit vs tusk",
         formats: ["gen9ou"],
@@ -76,8 +79,19 @@ describe("the page in its URL", () => {
       minr: "1600",
       mo: "2026-05",
       tab: "games",
+      pages: "all",
     });
     expect(parseScoutState(query)).toEqual(state);
+  });
+
+  it("reads a search as deep as its link says", () => {
+    expect(parseScoutState({ name: "vk", pages: "3" }).depth).toBe(3);
+    expect(parseScoutState({ name: "vk", pages: "all" }).depth).toBe("all");
+    expect(parseScoutState({ name: "vk", pages: "x" }).depth).toBe(1);
+    expect(parseScoutState({ name: "vk", pages: "0" }).depth).toBe(1);
+    expect(
+      toScoutQuery({ ...defaultScoutState(), depth: 2 }),
+    ).not.toHaveProperty("pages");
   });
 
   it("leaves the defaults out and defaults to Teams", () => {
@@ -248,6 +262,34 @@ describe("the opponents of the loaded Games", () => {
       parseScoutState({ name: "soulwind", opponent: ["vk", "starmaster"] })
         .refine.opponents,
     ).toEqual(["vk", "starmaster"]);
+  });
+});
+
+describe("the Formats of the loaded Games", () => {
+  it("keeps only the chosen Formats and leaves out the ones with a minus", () => {
+    expect(formatFits([], "gen9ou")).toBe(true);
+    expect(formatFits(["gen9ou"], "gen9ou")).toBe(true);
+    expect(formatFits(["gen9ou"], "gen9uu")).toBe(false);
+    expect(formatFits(["-gen9ou"], "gen9ou")).toBe(false);
+    expect(formatFits(["-gen9ou"], "gen9uu")).toBe(true);
+  });
+
+  it("toggles a Format: a click keeps it or lets it go, Ctrl+click leaves it out or lets it go", () => {
+    expect(toggledFormat([], "gen9ou", false)).toEqual(["gen9ou"]);
+    expect(toggledFormat(["gen9ou"], "gen9ou", false)).toEqual([]);
+    expect(toggledFormat(["gen9ou"], "gen9ou", true)).toEqual(["-gen9ou"]);
+    expect(toggledFormat(["-gen9ou"], "gen9ou", true)).toEqual([]);
+    expect(toggledFormat(["-gen9ou", "gen9uu"], "gen9ou", false)).toEqual([
+      "gen9uu",
+      "gen9ou",
+    ]);
+  });
+
+  it("keeps the minus of a left-out Format in the URL", () => {
+    expect(
+      parseScoutState({ name: "soulwind", in: "-gen9ou,[Gen 9] UU" }).refine
+        .formats,
+    ).toEqual(["-gen9ou", "gen9uu"]);
   });
 });
 

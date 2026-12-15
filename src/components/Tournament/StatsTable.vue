@@ -49,6 +49,8 @@
       {{ formatCount(table.total) }} Teams of the current search; a Team counts
       once per Game.<template v-if="definition?.details">
         Only Games whose replays were read for their details count.</template
+      ><template v-if="table.rows.length > 0 && canLeaveOut(table.rows[0].key)">
+        A click on a row shows its {{ unit }}, {{ leaveOutHint }}.</template
       ></span
     >
 
@@ -96,8 +98,12 @@
                     <button
                       type="button"
                       class="tt-rowname"
-                      :title="`Show the ${unit}`"
-                      @click="pick(row.key)"
+                      :title="
+                        canLeaveOut(row.key)
+                          ? `Show the ${unit} · ${leaveOutKey}+click: the ${unit} without`
+                          : `Show the ${unit}`
+                      "
+                      @click="pick(row.key, $event)"
                     >
                       {{ row.key }}
                     </button>
@@ -184,6 +190,7 @@ import {
   type Table,
 } from "@/tournament/statistics";
 
+import { leaveOutHint, leaveOutKey, leavesOut, leftOut } from "@/util/leaveOut";
 import { scoutingKey, statsContextKey } from "./scouting";
 
 const properties = defineProps<{
@@ -278,16 +285,30 @@ const rating = (row: Row) => {
   return won <= 0.45 ? "bad" : "";
 };
 
-const pick = (key: string) => {
-  const conditions =
+const conditionsOf = (key: string) => ({
+  conditions:
     properties.kind === "combos"
       ? comboConditions(key)
-      : (definition.value?.conditions(key) ?? []);
-  const against =
+      : (definition.value?.conditions(key) ?? []),
+  against:
     properties.kind === "combos"
       ? undefined
-      : definition.value?.againstConditions?.(key);
-  emit("require", conditions, key, against);
+      : definition.value?.againstConditions?.(key),
+});
+
+const canLeaveOut = (key: string) => {
+  const { conditions, against } = conditionsOf(key);
+  return leftOut(conditions, against) !== null;
+};
+
+const pick = (key: string, event?: MouseEvent) => {
+  const { conditions, against } = conditionsOf(key);
+  const left = leavesOut(event) ? leftOut(conditions, against) : null;
+  if (left) {
+    emit("require", left, key);
+  } else {
+    emit("require", conditions, key, against);
+  }
 };
 
 const copied = ref(false);

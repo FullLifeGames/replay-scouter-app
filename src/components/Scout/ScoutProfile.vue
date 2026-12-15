@@ -13,7 +13,7 @@
               {{ dateOf(summary.last) }}</template
             >
             <template v-if="chosenFormats.length > 0">
-              · {{ chosenFormats.map(scout.shortFormat).join(", ") }}</template
+              · {{ chosenFormats.map(formatLabel).join(", ") }}</template
             >
           </div>
         </div>
@@ -85,7 +85,9 @@
         <div class="tt-card sv-pcard">
           <div class="tt-line" style="justify-content: space-between">
             <div class="tt-label">Brings most</div>
-            <span class="tt-muted tt-small">share · win % (click filters)</span>
+            <span class="tt-muted tt-small"
+              >share · win % · click filters, {{ leaveOutHint }}</span
+            >
           </div>
           <div class="sv-ptiles">
             <button
@@ -93,13 +95,8 @@
               :key="row.key"
               type="button"
               class="sv-ptile"
-              :title="`${row.key}: ${row.games} Games, ${percent(row.won, row.decided)} won. Click: only Games with ${row.key}`"
-              @click="
-                scout.require(
-                  [{ kind: 'pokemon', name: row.key, exclude: false }],
-                  row.key,
-                )
-              "
+              :title="`${row.key}: ${row.games} Games, ${percent(row.won, row.decided)} won. Click: only Games with ${row.key} · ${leaveOutKey}+click: the Games without`"
+              @click="pickPokemon(row.key, $event)"
             >
               <IconRenderer class="tt-pi" :name="row.key" />
               <span class="sv-ptilename">{{ row.key }}</span>
@@ -117,16 +114,22 @@
       <!-- 3-Column Breakdown: Formats, Clickable Leads/Tera, Opponents -->
       <div class="sv-pgrid">
         <div class="tt-card sv-pcard">
-          <div class="tt-label">Formats</div>
+          <div class="sv-plabel">
+            <div class="tt-label">Formats</div>
+            <span class="tt-muted tt-small">{{ leaveOutHint }}</span>
+          </div>
           <div>
             <button
               v-for="row in formats.slice(0, 7)"
               :key="row.key"
               type="button"
               class="sv-fbar"
-              :class="{ on: chosenFormats.includes(row.key) }"
-              :title="`Only ${scout.formatName(row.key)}`"
-              @click="toggleFormat(row.key)"
+              :class="{
+                on: chosenFormats.includes(row.key),
+                neg: chosenFormats.includes(`-${row.key}`),
+              }"
+              :title="`Only ${scout.formatName(row.key)} · ${leaveOutKey}+click: the Games without`"
+              @click="toggleFormat(row.key, $event)"
             >
               <span>{{ scout.shortFormat(row.key) }}</span>
               <span class="tt-bar"
@@ -143,14 +146,25 @@
         </div>
 
         <div class="tt-card sv-pcard">
-          <div class="tt-label">Leads</div>
+          <div class="sv-plabel">
+            <div class="tt-label">Leads</div>
+            <span
+              v-if="tera || leads.some((row) => !row.key.includes(' + '))"
+              class="tt-muted tt-small"
+              >{{ leaveOutHint }}</span
+            >
+          </div>
           <div class="tt-kv">
             <div v-for="row in leads.slice(0, 5)" :key="row.key">
               <button
                 type="button"
                 class="tt-btn link sv-kvlink"
-                :title="`Only Games leading ${row.key}`"
-                @click="pickLead(row.key)"
+                :title="
+                  row.key.includes(' + ')
+                    ? `Only Games leading ${row.key}`
+                    : `Only Games leading ${row.key} · ${leaveOutKey}+click: the Games without`
+                "
+                @click="pickLead(row.key, $event)"
               >
                 <span class="sv-minis"
                   ><IconRenderer
@@ -173,8 +187,8 @@
                 <button
                   type="button"
                   class="tt-btn link sv-kvlink"
-                  :title="`Only Games with ${row.key}`"
-                  @click="pickTera(row.key)"
+                  :title="`Only Games with ${row.key} · ${leaveOutKey}+click: the Games without`"
+                  @click="pickTera(row.key, $event)"
                 >
                   <span class="sv-minis"
                     ><IconRenderer
@@ -192,19 +206,17 @@
         </div>
 
         <div class="tt-card sv-pcard">
-          <div class="tt-label">Plays most against</div>
+          <div class="sv-plabel">
+            <div class="tt-label">Plays most against</div>
+            <span class="tt-muted tt-small">{{ leaveOutHint }}</span>
+          </div>
           <div class="tt-kv">
             <div v-for="row in rivals.slice(0, 8)" :key="row.key">
               <button
                 type="button"
                 class="tt-btn link"
-                :title="`Only Games against ${row.key}`"
-                @click="
-                  scout.refine(
-                    { opponents: [row.key] },
-                    `Filtered to Games against ${row.key}`,
-                  )
-                "
+                :title="`Only Games against ${row.key} · ${leaveOutKey}+click: every Game but those`"
+                @click="pickOpponent(row.key, $event)"
               >
                 {{ row.key }}
               </button>
@@ -293,8 +305,10 @@ import {
   summaryOf,
   terasOf,
 } from "@/scout/games";
+import { toggledFormat, withOpponent } from "@/scout/search";
 import type { ScoutView } from "@/scout/useScout";
 import { formatCount } from "@/tournament/model";
+import { leaveOutHint, leaveOutKey, leavesOut } from "@/util/leaveOut";
 import { percent } from "./percent";
 
 const properties = defineProps<{ scout: ScoutView }>();
@@ -354,14 +368,15 @@ const winRateClass = (won: number, totalDecided: number) => {
   return ratio <= 0.45 ? "tt-wr bad" : "tt-muted";
 };
 
-const toggleFormat = (format: string) => {
-  const chosen = chosenFormats.value;
+const toggleFormat = (format: string, event: MouseEvent) =>
   properties.scout.refine({
-    formats: chosen.includes(format)
-      ? chosen.filter((other) => other !== format)
-      : [...chosen, format],
+    formats: toggledFormat(chosenFormats.value, format, leavesOut(event)),
   });
-};
+
+const formatLabel = (entry: string) =>
+  entry.startsWith("-")
+    ? `without ${properties.scout.shortFormat(entry.slice(1))}`
+    : properties.scout.shortFormat(entry);
 
 const toggleMonth = (month: string) => {
   const current = properties.scout.state.value.refine.month;
@@ -372,15 +387,37 @@ const toggleMonth = (month: string) => {
   );
 };
 
-const pickLead = (key: string) => {
-  const leadMons = key.split(" + ").filter(Boolean);
+const pickPokemon = (name: string, event: MouseEvent) =>
   properties.scout.require(
-    leadMons.map((mon) => ({ kind: "lead", name: mon, exclude: false })),
+    [{ kind: "pokemon", name, exclude: leavesOut(event) }],
+    name,
+  );
+
+const pickOpponent = (name: string, event: MouseEvent) => {
+  const scout = properties.scout;
+  if (leavesOut(event)) {
+    scout.refine(
+      {
+        opponents: withOpponent(scout.state.value.refine.opponents, name, true),
+      },
+      `Left out the Games against ${name}`,
+    );
+  } else {
+    scout.refine({ opponents: [name] }, `Filtered to Games against ${name}`);
+  }
+};
+
+const pickLead = (key: string, event: MouseEvent) => {
+  const leadMons = key.split(" + ").filter(Boolean);
+  // "not this pair" is no filter of its own: leaving each one out would drop more
+  const exclude = leavesOut(event) && leadMons.length === 1;
+  properties.scout.require(
+    leadMons.map((mon) => ({ kind: "lead", name: mon, exclude })),
     `lead ${key}`,
   );
 };
 
-const pickTera = (key: string) => {
+const pickTera = (key: string, event: MouseEvent) => {
   const colon = key.lastIndexOf(": ");
   if (colon === -1) {
     return;
@@ -388,7 +425,7 @@ const pickTera = (key: string) => {
   const mon = key.slice(0, colon);
   const type = key.slice(colon + 2);
   properties.scout.require(
-    [{ kind: "tera", name: type, on: mon, exclude: false }],
+    [{ kind: "tera", name: type, on: mon, exclude: leavesOut(event) }],
     `Tera ${type} ${mon}`,
   );
 };

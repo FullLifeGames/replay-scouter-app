@@ -547,6 +547,7 @@ import { carriersOf, vocabularyOf } from "@/tournament/statistics";
 import type { Suggestion } from "@/tournament/suggestions";
 import type { Highlight } from "@/tournament/useTournamentView";
 import { allowsTera } from "@/util/formats";
+import { withOrWithout } from "@/util/leaveOut";
 import { statsTableToText } from "@/util/textHelper";
 
 provide(statsContextKey, {
@@ -937,7 +938,7 @@ const requireFromStats = (conditions: Condition[], about: string) => {
       tab: "teams",
       has: withConditionsInAll(state.value.has, conditions),
     },
-    `Showing Teams with ${about}`,
+    `Showing Teams ${withOrWithout(conditions)} ${about}`,
   );
 };
 
