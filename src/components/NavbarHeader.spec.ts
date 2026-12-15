@@ -55,6 +55,26 @@ describe("the navbar", { timeout: 20_000 }, () => {
     });
   });
 
+  it("goes through the router: one entry in the browser's history, so Back returns", async () => {
+    const router = createCustomRouter(mitt());
+    await router.push("/tournamentTeams");
+    await router.isReady();
+    const wrapper = mount(NavbarHeader, { global: { plugins: [router] } });
+    for (const name of ["Replay Scouter", "Showdown Companion"]) {
+      await wrapper
+        .findAll("a")
+        .find((anchor) => anchor.text() === name)!
+        .trigger("click");
+      await flushPromises();
+      expect(router.currentRoute.value.path).toBe("/replayScouter");
+      router.back();
+      await vi.waitFor(() =>
+        expect(router.currentRoute.value.path).toBe("/tournamentTeams"),
+      );
+    }
+    wrapper.unmount();
+  });
+
   it("opens the Classic view for a visitor who chose it", async () => {
     rememberViewChoice("classic");
     expect(await followScouterLink()).toEqual({

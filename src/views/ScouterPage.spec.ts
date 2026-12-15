@@ -269,7 +269,10 @@ describe("the Replay Scouter page", () => {
     expect(wrapper.get(".tt-match").findAll("a")).toHaveLength(0);
     expect(textOf(wrapper.get(".tt-match"))).toContain("local file");
     // the URL cannot bring a visitor's own file back: it holds what it can
-    expect(router.currentRoute.value.query).toEqual({ tab: "games" });
+    expect(router.currentRoute.value.query).toEqual({
+      local: "1",
+      tab: "games",
+    });
 
     await tab("Stats");
     await tab("Teams");
@@ -298,7 +301,10 @@ describe("the Replay Scouter page", () => {
     await upload("12345.log", logs["gen9ou-2661677128"].log);
     await tab("Games");
     await settle();
-    expect(router.currentRoute.value.query).toEqual({ tab: "games" });
+    expect(router.currentRoute.value.query).toEqual({
+      local: "1",
+      tab: "games",
+    });
     expect(wrapper.findAll(".tt-match")).toHaveLength(1);
 
     // Uploaded .json with a Showdown-shaped id + typed player name stays offline and out of the URL
@@ -318,12 +324,71 @@ describe("the Replay Scouter page", () => {
     );
     await tab("Games");
     await settle();
-    expect(router.currentRoute.value.query).toEqual({ tab: "games" });
+    expect(router.currentRoute.value.query).toEqual({
+      local: "1",
+      tab: "games",
+    });
     expect(wrapper.findAll(".tt-match")).toHaveLength(1);
     expect(vi.mocked(fetch)).not.toHaveBeenCalledWith(
       expect.stringContaining("replay."),
       expect.anything(),
     );
+  });
+
+  /** Opens replay files of the visitor's computer on the start page; jsdom's File cannot give its text. */
+  const upload = async (...files: { name: string; content: string }[]) => {
+    const input = wrapper.get('.sv-start input[type="file"]');
+    Object.defineProperty(input.element, "files", {
+      value: files.map(({ name, content }) => ({
+        name,
+        text: () => Promise.resolve(content),
+      })),
+      configurable: true,
+    });
+    await input.trigger("change");
+    await settle();
+  };
+
+  it("marks an offline session in the URL and leaves it for the navbar's bare Scouter link", async () => {
+    await open("/replayScouter");
+    await upload({ name: "a.log", content: logs["gen9ou-2661677128"].log });
+    expect(router.currentRoute.value.query).toEqual({ local: "1" });
+
+    await router.push("/replayScouter");
+    await settle();
+    expect(wrapper.find(".sv-start").exists()).toBe(true);
+
+    // Back to the offline session, while the page is open
+    router.back();
+    await settle();
+    expect(router.currentRoute.value.query).toEqual({ local: "1" });
+    expect(wrapper.find(".sv-start").exists()).toBe(false);
+    expect(textOf(wrapper.get(".sv-querybar"))).toContain("1 Game");
+  });
+
+  it("says why an offline link opened again shows no Games", async () => {
+    await open("/replayScouter?local=1&tab=games");
+    expect(wrapper.find(".sv-start").exists()).toBe(true);
+    expect(textOf(wrapper.get(".sv-start"))).toContain("open them again");
+  });
+
+  it("counts a battle once when two files hold it, and two battles in files of the same name twice", async () => {
+    await open("/replayScouter");
+    const log = logs["gen9ou-2661677128"].log;
+    await upload(
+      { name: "battle.log", content: log },
+      {
+        name: "battle (1).html",
+        content: `<script type="text/plain" class="battle-log-data">${log}</script>`,
+      },
+      // another folder's battle.log
+      { name: "battle.log", content: logs["smogtours-gen4ou-973490"].log },
+    );
+    expect(textOf(wrapper.get(".sv-querybar"))).toContain("2 Games");
+    // one Game of each battle
+    const formats = textOf(wrapper.get(".sv-fgrid"));
+    expect(formats).toContain("SV OU 1");
+    expect(formats).toContain("DPP OU 1");
   });
 
   it("leaves out the Games against an opponent typed with a minus", async () => {

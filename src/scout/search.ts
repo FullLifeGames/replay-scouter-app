@@ -204,6 +204,10 @@ export const sameSearch = (a: Search | null, b: Search | null): boolean => {
   );
 };
 
+/** A link of an offline session: of replay files from the visitor's computer, which it cannot hold. */
+export const isOfflineLink = (query: Record<string, unknown>) =>
+  first(query.local) === "1";
+
 // ---------------------------------------------------------------- Formats
 
 /** Whether a Game of this Format stays: see `Refinements.formats`. */
@@ -423,6 +427,9 @@ export const toScoutQuery = (state: ScoutState): Record<string, string> => {
     set("from", search.since);
     set("to", search.until);
     set("pages", String(state.depth), "1");
+  } else if (state.search?.replays.some((id) => isLocalReplay(id))) {
+    // the visitor's own files: the link cannot bring them back, but says they were there
+    query.local = "1";
   }
   const refine = state.refine;
   set("q", refine.text.trim());

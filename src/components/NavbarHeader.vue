@@ -1,8 +1,12 @@
 <template>
   <div>
     <b-navbar toggleable="lg" class="bg-primary" data-bs-theme="dark">
-      <router-link v-slot="{ href }" to="/" custom>
-        <b-navbar-brand :href="href">Showdown Companion</b-navbar-brand>
+      <!-- each link goes through the router (navigate): the browser's address alone would leave an
+           extra "/" in its history, which the router then forwards -->
+      <router-link v-slot="{ href, navigate }" to="/" custom>
+        <b-navbar-brand :href="href" @click="navigate"
+          >Showdown Companion</b-navbar-brand
+        >
       </router-link>
 
       <b-navbar-toggle target="nav-collapse"></b-navbar-toggle>
@@ -10,7 +14,7 @@
       <b-collapse id="nav-collapse" is-nav>
         <b-navbar-nav>
           <!-- to "/": the router opens the new Scouter there, or the Classic view for a visitor who chose it -->
-          <router-link v-slot="{ href, isExactActive }" to="/" custom>
+          <router-link v-slot="{ href, navigate, isExactActive }" to="/" custom>
             <b-nav-item
               :href="href"
               :active="
@@ -18,11 +22,12 @@
                 $route.path === '/replayScouter' ||
                 $route.path === '/scouter'
               "
+              @click="navigate"
               >Replay Scouter</b-nav-item
             >
           </router-link>
           <router-link
-            v-slot="{ href, isExactActive }"
+            v-slot="{ href, navigate, isExactActive }"
             to="/tournamentTeams"
             custom
           >
@@ -30,13 +35,19 @@
             <b-nav-item
               :href="href"
               :active="isExactActive || $route.path === '/tournaments'"
+              @click="navigate"
               >Tournament Teams</b-nav-item
             >
           </router-link>
-          <router-link v-slot="{ href, isExactActive }" to="/smogonDump" custom>
+          <router-link
+            v-slot="{ href, navigate, isExactActive }"
+            to="/smogonDump"
+            custom
+          >
             <b-nav-item
               :href="href"
               :active="isExactActive || $route.path === '/smogonDumpClassic'"
+              @click="navigate"
               >Smogon Team Dump</b-nav-item
             >
           </router-link>

@@ -164,6 +164,13 @@
           >
           <span class="tt-muted tt-small">Parsed locally, never uploaded</span>
         </div>
+        <div v-if="scout.filesGone.value" class="tt-note" role="status">
+          This page held replay files from your computer. They are not kept, so
+          open them again here.
+        </div>
+        <div v-if="scout.failure.value" class="tt-note error" role="alert">
+          {{ scout.failure.value }}.
+        </div>
         <label
           class="sv-dropzone"
           :class="{ dragging }"

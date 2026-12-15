@@ -51,6 +51,7 @@ import {
   emptySearch,
   formatFits,
   isLocalReplay,
+  isOfflineLink,
   linkableSearch,
   localReplayPrefix,
   opponentFits,
@@ -172,6 +173,32 @@ const addSideToVocabulary = (vocabulary: Vocabulary, side: GameSide) => {
       increment("move", move);
     }
   }
+};
+
+/**
+ * What tells one battle from another, whatever file it came in: its Format, its players and the
+ * second it started; the whole log when it has no start time.
+ */
+export const battleKey = (log: string) => {
+  const text = log.replaceAll("\r\n", "\n").trim();
+  const start = /^\|t:\|(\d+)$/m.exec(text)?.[1];
+  if (start === undefined) {
+    // FNV-1a over the log
+    let hash = 0x81_1c_9d_c5;
+    for (let index = 0; index < text.length; index++) {
+      hash = Math.imul(hash ^ (text.codePointAt(index) ?? 0), 0x01_00_01_93);
+    }
+    return `log:${text.length}:${(hash >>> 0).toString(36)}`;
+  }
+  const tier = toId(/^\|tier\|(.+)$/m.exec(text)?.[1] ?? "");
+  const players = [
+    ...new Set(
+      [...text.matchAll(/^\|player\|(p\d)\|([^\n|]+)/gm)].map(
+        ([, side, name]) => `${side}:${toId(name)}`,
+      ),
+    ),
+  ].sort();
+  return `${tier}|${start}|${players.join(",")}`;
 };
 
 /** Extracts a Showdown battle log from an uploaded .html, .json or plain .log file. */
@@ -321,6 +348,15 @@ export const useScout = (options: ScoutOptions = {}) => {
   /** Every side the search is about, of every Game read so far. */
   const loaded = shallowRef<ScoutedGame[]>([]);
   const known = new Set<string>();
+  /** The battles of the visitor's own files: see `battleKey`. */
+  const knownBattles = new Set<string>();
+  /** The offline session left last: the browser's Back brings it back while the page is open. */
+  let leftOffline: {
+    search: Search;
+    games: ScoutedGame[];
+    ids: string[];
+    battles: string[];
+  } | null = null;
   const loadedReplayIds = new Set<string>();
   const loadedReplayCount = ref(0);
   /** Incremental vocabularies updated only for newly appended Games (avoids O(N^2) rescans). */
@@ -481,12 +517,24 @@ export const useScout = (options: ScoutOptions = {}) => {
 
   /** Starts reading a search from its newest replay; null clears the page. */
   const start = (search: Search | null) => {
+    if (
+      running?.replays.some((id) => isLocalReplay(id)) &&
+      loaded.value.length > 0
+    ) {
+      leftOffline = {
+        search: clone(running),
+        games: loaded.value,
+        ids: [...known],
+        battles: [...knownBattles],
+      };
+    }
     controller?.abort();
     controller = null;
     loading.value = false;
     localMode.value = false;
     loaded.value = [];
     known.clear();
+    knownBattles.clear();
     loadedReplayIds.clear();
     loadedReplayCount.value = 0;
     vocabulary.value = emptyVocabulary();
@@ -522,13 +570,20 @@ export const useScout = (options: ScoutOptions = {}) => {
       if (!extracted) {
         continue;
       }
+      // the same battle in two files counts once; two battles in files of the same name, twice
+      const battle = battleKey(extracted.log);
+      if (knownBattles.has(battle)) {
+        continue;
+      }
+      let id = extracted.id;
+      for (let copy = 2; known.has(id); copy++) {
+        id = `${extracted.id}-${copy}`;
+      }
       try {
         const game = parseLog ? await parseLog(extracted.log) : undefined;
-        const replay = readReplay(extracted, extracted.id, game);
-        if (known.has(replay.id)) {
-          continue;
-        }
+        const replay = readReplay(extracted, id, game);
         known.add(replay.id);
+        knownBattles.add(battle);
         seenFormats.set(replay.formatId, replay.formatName);
         ids.push(replay.id);
         parsedBatch.push(...scoutedGames(replay, names, true));
@@ -549,7 +604,8 @@ export const useScout = (options: ScoutOptions = {}) => {
       running = clone(search);
       scouting = null;
       localMode.value = true;
-      state.value = { ...state.value, search };
+      // a page of its own: Back goes to the start page
+      update({ search }, true);
     }
     appendBatch(parsedBatch);
     placeFormats();
@@ -639,14 +695,34 @@ export const useScout = (options: ScoutOptions = {}) => {
     () => route.query,
     (query: LocationQuery) => {
       const parsed = parseScoutState(query);
+      // Back to the offline session left last
+      if (!running && isOfflineLink(query) && leftOffline) {
+        const back = leftOffline;
+        leftOffline = null;
+        running = back.search;
+        scouting = null;
+        localMode.value = true;
+        for (const id of back.ids) {
+          known.add(id);
+        }
+        for (const battle of back.battles) {
+          knownBattles.add(battle);
+        }
+        appendBatch(back.games);
+        state.value = { ...parsed, search: clone(back.search) };
+        return;
+      }
       if (sameQuery(toScoutQuery(parsed), toScoutQuery(state.value))) {
         return;
       }
-      if (sameSearch(parsed.search, linkableSearch(running))) {
-        // the same search, shown otherwise; a link cannot hold the replays of the visitor's own files
-        const ownFiles =
-          running?.replays.some((id) => isLocalReplay(id)) ?? false;
-        // the Games read stay: an older entry of the browser's history reads no less
+      // a link cannot hold the replays of the visitor's own files, only that there were some
+      const ownFiles =
+        running?.replays.some((id) => isLocalReplay(id)) ?? false;
+      const sameSession = ownFiles
+        ? isOfflineLink(query)
+        : sameSearch(parsed.search, linkableSearch(running));
+      if (sameSession) {
+        // the same search, shown otherwise; the Games read stay, an older entry of the history reads no less
         const reading = state.value.depth;
         const depth = deeper(parsed.depth, reading);
         state.value = {
@@ -654,9 +730,9 @@ export const useScout = (options: ScoutOptions = {}) => {
           search: ownFiles && running ? clone(running) : parsed.search,
           depth,
         };
-        if (depth === reading) {
+        if (depth !== parsed.depth) {
           writeUrl(false);
-        } else {
+        } else if (depth !== reading) {
           void read(depth);
         }
         return;
@@ -898,6 +974,11 @@ export const useScout = (options: ScoutOptions = {}) => {
 
   const setOutcome = (outcome: Outcome) => refine({ outcome });
 
+  /** A link of an offline session opened again: the files it had are not kept. */
+  const filesGone = computed(
+    () => isOfflineLink(route.query) && state.value.search === null,
+  );
+
   return {
     state,
     draft,
@@ -914,6 +995,7 @@ export const useScout = (options: ScoutOptions = {}) => {
     clearCache,
     importLocalFiles,
     localMode,
+    filesGone,
     reset,
     loadOlder,
     loadAll,
