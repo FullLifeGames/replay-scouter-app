@@ -162,6 +162,15 @@ describe("the Replay Scouter page", () => {
     expect(metaSpans).not.toContain("forfeit");
   });
 
+  it("finds a Format by its Smogon short name, like 'BW OU' for [Gen 5] OU", async () => {
+    await open("/replayScouter");
+    await wrapper.get("#sv-start-search").setValue("BW OU");
+    const options = wrapper
+      .findAll('.tt-sugg [role="option"]')
+      .map((option) => textOf(option));
+    expect(options[0]).toContain("[Gen 5] OU");
+  });
+
   it("opens a Classic view link and shows its Teams, Games, Stats and Profile", async () => {
     await open("/replayScouter?name=Histriman&tier=gen9ou");
     expect(wrapper.findAll(".tt-teamrow")).toHaveLength(1);
@@ -302,6 +311,29 @@ describe("the Replay Scouter page", () => {
       expect.stringContaining("replay."),
       expect.anything(),
     );
+  });
+
+  it("leaves out the Games against an opponent typed with a minus", async () => {
+    await open("/replayScouter?name=Histriman&tab=games");
+    expect(wrapper.findAll(".tt-match")).toHaveLength(2);
+
+    const input = wrapper.get("#sv-opponent");
+    await input.trigger("focus");
+    await input.setValue("-hyl");
+    await input.trigger("keydown", { key: "Enter" });
+    await settle();
+
+    expect(router.currentRoute.value.query.opp).toBe("-hylyght");
+    expect(wrapper.findAll(".tt-match")).toHaveLength(0);
+    expect(textOf(wrapper.get(".tt-activebar .tt-chip.neg"))).toContain(
+      "hylyght",
+    );
+
+    // a click on the name keeps those Games instead
+    await wrapper.get(".sv-fgrid .tt-chip.neg .name").trigger("click");
+    await settle();
+    expect(router.currentRoute.value.query.opp).toBe("hylyght");
+    expect(wrapper.findAll(".tt-match")).toHaveLength(2);
   });
 
   it("shows an empty state on Profile when filters exclude every Game", async () => {

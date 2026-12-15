@@ -50,6 +50,7 @@ import {
   isLocalReplay,
   linkableSearch,
   localReplayPrefix,
+  opponentFits,
   parseScoutState,
   readRecent,
   rememberSearch,
@@ -644,7 +645,6 @@ export const useScout = (options: ScoutOptions = {}) => {
     const against = compiledAgainst.value;
     const text = parsedText.value;
     const hasText = text.mine.length > 0 || text.theirs.length > 0;
-    const opponent = toId(filter.opponent);
     const players = new Set(filter.players.map((name) => toId(name)));
     return loaded.value.filter((scouted) => {
       if (
@@ -653,10 +653,7 @@ export const useScout = (options: ScoutOptions = {}) => {
       ) {
         return false;
       }
-      if (
-        opponent !== "" &&
-        !toId(scouted.mine.opponent.alt).includes(opponent)
-      ) {
+      if (!opponentFits(filter.opponents, scouted.mine.opponent.alt)) {
         return false;
       }
       if (filter.outcome !== "any" && scouted.result !== filter.outcome) {

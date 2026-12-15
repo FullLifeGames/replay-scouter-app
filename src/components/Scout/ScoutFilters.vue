@@ -93,28 +93,37 @@
 
       <div class="tt-field">
         <label class="tt-label" for="sv-opponent">Opponent</label>
-        <div v-if="refine.opponent" class="tt-chips">
-          <span class="tt-chip text on">
-            {{ refine.opponent }}
+        <div v-if="refine.opponents.length > 0" class="tt-chips">
+          <span
+            v-for="entry in refine.opponents"
+            :key="entry"
+            class="tt-chip text"
+            :class="entry.startsWith('-') ? 'neg' : 'on'"
+          >
             <button
               type="button"
-              :aria-label="`Remove opponent ${refine.opponent}`"
-              @click="scout.refine({ opponent: '' })"
+              class="name"
+              title="Keep or leave out the Games against them"
+              @click="flipOpponent(entry)"
+            >
+              {{ entry.replace(/^-/, "") }}
+            </button>
+            <button
+              type="button"
+              :aria-label="`Remove opponent ${entry.replace(/^-/, '')}`"
+              @click="removeOpponent(entry)"
             >
               ×
             </button>
           </span>
         </div>
         <SuggestInput
-          v-else
           id="sv-opponent"
-          free-text
-          :model-value="refine.opponent"
-          placeholder="Any opponent"
+          placeholder="Any opponent (- excludes)"
           :options="opponentOptions"
-          @update:model-value="onOpponentTyped"
-          @submit="(value) => scout.refine({ opponent: value.trim() })"
-          @pick="(suggestion) => scout.refine({ opponent: suggestion.value })"
+          @pick="
+            (suggestion, exclude) => addOpponent(suggestion.value, exclude)
+          "
         />
       </div>
 
@@ -180,7 +189,7 @@
 
 <script setup lang="ts">
 import { isSmogTours, opponentsOf } from "@/scout/games";
-import type { Rated, ReplaySource } from "@/scout/search";
+import { withOpponent, type Rated, type ReplaySource } from "@/scout/search";
 import type { ScoutView } from "@/scout/useScout";
 import type { Outcome } from "@/tournament/filter";
 import { formatCount, toId } from "@/tournament/model";
@@ -219,17 +228,20 @@ const onQuickInput = (event: Event) => {
   }, 180);
 };
 
-let opponentTimer: ReturnType<typeof setTimeout> | undefined;
-const onOpponentTyped = (value: string) => {
-  clearTimeout(opponentTimer);
-  opponentTimer = setTimeout(() => {
-    properties.scout.refine({ opponent: value.trim() });
-  }, 180);
-};
 onBeforeUnmount(() => {
   clearTimeout(quickTimer);
-  clearTimeout(opponentTimer);
 });
+
+const addOpponent = (name: string, exclude: boolean) =>
+  properties.scout.refine({
+    opponents: withOpponent(refine.value.opponents, name, exclude),
+  });
+const removeOpponent = (entry: string) =>
+  properties.scout.refine({
+    opponents: refine.value.opponents.filter((other) => other !== entry),
+  });
+const flipOpponent = (entry: string) =>
+  addOpponent(entry.replace(/^-/, ""), !entry.startsWith("-"));
 
 const outcomes: [Outcome, string][] = [
   ["any", "Won or lost"],
@@ -290,14 +302,19 @@ const hasBothSources = computed(() => {
   return false;
 });
 
-const opponents = computed(() =>
-  opponentsOf(properties.scout.loaded.value).slice(0, 120),
-);
+const opponents = computed(() => opponentsOf(properties.scout.loaded.value));
 
 const opponentOptions = (text: string): Suggestion[] => {
   const wanted = toId(text);
+  const chosen = new Set(
+    refine.value.opponents.map((entry) => toId(entry.replace(/^-/, ""))),
+  );
   return opponents.value
-    .filter((row) => wanted === "" || toId(row.key).includes(wanted))
+    .filter(
+      (row) =>
+        !chosen.has(toId(row.key)) &&
+        (wanted === "" || toId(row.key).includes(wanted)),
+    )
     .slice(0, 20)
     .map((row) => ({
       kind: "player",

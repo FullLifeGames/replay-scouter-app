@@ -189,6 +189,15 @@ describe("suggestions for Players, Tournaments and Formats", () => {
       "[Gen 8] OU",
     ]);
   });
+
+  it("finds Formats by the short name Smogon uses, like 'SS OU' or 'BW OU'", () => {
+    expect(labels(formatSuggestions(directory, "SS OU", [], 5))).toEqual([
+      "[Gen 8] OU",
+    ]);
+    expect(labels(formatSuggestions(directory, "sv", [], 5))).toEqual([
+      "[Gen 9] OU",
+    ]);
+  });
 });
 
 describe("the search box", () => {

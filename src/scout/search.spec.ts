@@ -1,8 +1,10 @@
 import {
   defaultScoutState,
+  emptySearch,
   isLinkableReplay,
   isLocalReplay,
   linkableSearch,
+  opponentFits,
   parseScoutState,
   readRecent,
   readViewChoice,
@@ -14,6 +16,7 @@ import {
   searchLabel,
   toClassicQuery,
   toScoutQuery,
+  withOpponent,
   type ScoutState,
 } from "./search";
 
@@ -32,7 +35,7 @@ describe("the page in its URL", () => {
         text: "kingambit vs tusk",
         formats: ["gen9ou"],
         players: ["vk"],
-        opponent: "starmaster",
+        opponents: ["starmaster", "-FLG"],
         has: [
           [
             { kind: "pokemon", name: "Kingambit", exclude: false },
@@ -67,6 +70,7 @@ describe("the page in its URL", () => {
       q: "kingambit vs tusk",
       has: "Kingambit,move:Sucker Punch@Kingambit",
       vs: "-Great Tusk",
+      opp: "starmaster,-FLG",
       rated: "1",
       src: "smogtours",
       minr: "1600",
@@ -103,7 +107,7 @@ describe("the page in its URL", () => {
       since: "2025-01-01",
       until: "2025-12-31",
     });
-    expect(state.refine.opponent).toBe("vk");
+    expect(state.refine.opponents).toEqual(["vk"]);
     expect(state.tab).toBe("games");
   });
 
@@ -117,7 +121,7 @@ describe("the page in its URL", () => {
           since: "2026-01-01",
           until: "2026-02-01",
         },
-        { ...defaultScoutState().refine, opponent: "vk" },
+        { ...defaultScoutState().refine, opponents: ["vk", "-FLG"] },
       ),
     ).toEqual({
       name: "soulwind",
@@ -127,6 +131,22 @@ describe("the page in its URL", () => {
       maximum: "2026-02-01",
       opponent: "vk",
     });
+  });
+
+  it("passes only the opponents to keep to the Classic view, which cannot leave one out", () => {
+    const search = { ...emptySearch(), names: ["soulwind"] };
+    expect(
+      toClassicQuery(search, {
+        ...defaultScoutState().refine,
+        opponents: ["vk", "starmaster", "-FLG"],
+      }).opponent,
+    ).toEqual(["vk", "starmaster"]);
+    expect(
+      toClassicQuery(search, {
+        ...defaultScoutState().refine,
+        opponents: ["-FLG"],
+      }),
+    ).not.toHaveProperty("opponent");
   });
 
   it("compares searches independently of chip ordering", () => {
@@ -196,6 +216,39 @@ const search = (name: string) => ({
   replays: [],
   since: "",
   until: "",
+});
+
+describe("the opponents of the loaded Games", () => {
+  it("keeps the Games against the named opponents and leaves out the ones with a minus", () => {
+    expect(opponentFits([], "FLG")).toBe(true);
+    expect(opponentFits(["-FLG"], "FLG")).toBe(false);
+    expect(opponentFits(["-FLG"], "Starmaster")).toBe(true);
+    expect(opponentFits(["vk", "Starmaster"], "star master")).toBe(true);
+    expect(opponentFits(["vk", "Starmaster"], "FLG")).toBe(false);
+    expect(opponentFits(["vk", "-vk2"], "vk2")).toBe(false);
+  });
+
+  it("matches a part of the name, like the quick filter's 'vs'", () => {
+    expect(opponentFits(["star"], "Starmaster")).toBe(true);
+    expect(opponentFits(["- star"], "Starmaster")).toBe(false);
+  });
+
+  it("adds an opponent once, and the newest choice to keep or leave out wins", () => {
+    expect(withOpponent([], "FLG", true)).toEqual(["-FLG"]);
+    expect(withOpponent(["vk", "-FLG"], "f l g", false)).toEqual([
+      "vk",
+      "f l g",
+    ]);
+    expect(withOpponent(["vk"], "VK", false)).toEqual(["VK"]);
+    expect(withOpponent(["vk"], "  ", true)).toEqual(["vk"]);
+  });
+
+  it("reads a Classic view link with several opponents", () => {
+    expect(
+      parseScoutState({ name: "soulwind", opponent: ["vk", "starmaster"] })
+        .refine.opponents,
+    ).toEqual(["vk", "starmaster"]);
+  });
 });
 
 describe("recent searches", () => {

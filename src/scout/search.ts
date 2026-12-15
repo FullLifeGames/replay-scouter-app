@@ -40,8 +40,11 @@ export interface Refinements {
   formats: string[];
   /** Searched names, when several were searched. */
   players: string[];
-  /** Part of the opponent's name. */
-  opponent: string;
+  /**
+   * Opponents, each a name or a part of one: the Games against any of them are kept; "-name" leaves
+   * the Games against that name out ("-FLG": every Game but the ones against FLG).
+   */
+  opponents: string[];
   has: Conditions;
   against: Conditions;
   outcome: Outcome;
@@ -110,7 +113,7 @@ export const emptyRefinements = (): Refinements => ({
   text: "",
   formats: [],
   players: [],
-  opponent: "",
+  opponents: [],
   has: [],
   against: [],
   outcome: "any",
@@ -191,11 +194,54 @@ export const sameSearch = (a: Search | null, b: Search | null): boolean => {
   );
 };
 
+// ---------------------------------------------------------------- opponents
+
+const opponentId = (entry: string) => toId(entry.replace(/^-/, ""));
+
+/** The opponents with this one added once: to keep (`name`) or to leave out (`-name`), the newest choice winning. */
+export const withOpponent = (
+  opponents: string[],
+  name: string,
+  exclude: boolean,
+) => {
+  const trimmed = name.trim();
+  const id = toId(trimmed);
+  if (id === "") {
+    return opponents;
+  }
+  return [
+    ...opponents.filter((entry) => opponentId(entry) !== id),
+    exclude ? `-${trimmed}` : trimmed,
+  ];
+};
+
+/** Whether a Game against this opponent stays: see `Refinements.opponents`. Parts of names count, as with "vs" in the quick filter. */
+export const opponentFits = (opponents: string[], opponent: string) => {
+  const id = toId(opponent);
+  let kept = false;
+  let keeping = false;
+  for (const entry of opponents) {
+    const wanted = opponentId(entry);
+    if (wanted === "") {
+      continue;
+    }
+    if (entry.trim().startsWith("-")) {
+      if (id.includes(wanted)) {
+        return false;
+      }
+    } else {
+      keeping = true;
+      kept ||= id.includes(wanted);
+    }
+  }
+  return !keeping || kept;
+};
+
 export const countRefinements = (refine: Refinements) =>
   (refine.text.trim() ? 1 : 0) +
   refine.formats.length +
   refine.players.length +
-  (refine.opponent.trim() ? 1 : 0) +
+  refine.opponents.length +
   refine.has.flat().length +
   refine.against.flat().length +
   (refine.outcome === "any" ? 0 : 1) +
@@ -263,7 +309,17 @@ export const parseScoutState = (query: Record<string, unknown>): ScoutState => {
   refine.text = whole(query.q).trim();
   refine.formats = unique(values(query.in).map((id) => toId(id)));
   refine.players = unique(values(query.pl));
-  refine.opponent = first(query.opp) || first(query.opponent);
+  // Classic view links call them "opponent"
+  const opponents =
+    values(query.opp).length > 0 ? values(query.opp) : values(query.opponent);
+  refine.opponents = [];
+  for (const entry of opponents) {
+    refine.opponents = withOpponent(
+      refine.opponents,
+      entry.replace(/^-/, ""),
+      entry.startsWith("-"),
+    );
+  }
   refine.has = parseConditions(whole(query.has));
   refine.against = parseConditions(whole(query.vs));
   const outcome = first(query.res);
@@ -330,7 +386,7 @@ export const toScoutQuery = (state: ScoutState): Record<string, string> => {
   set("q", refine.text.trim());
   set("in", refine.formats.join(","));
   set("pl", refine.players.join(","));
-  set("opp", refine.opponent.trim());
+  set("opp", refine.opponents.join(","));
   set("has", conditionsText(refine.has));
   set("vs", conditionsText(refine.against));
   set("res", refine.outcome, "any");
@@ -359,12 +415,12 @@ export const toScoutQuery = (state: ScoutState): Record<string, string> => {
 export const toClassicQuery = (
   search: Search | null,
   refine: Refinements,
-): Record<string, string> => {
+): Record<string, string | string[]> => {
   search = linkableSearch(search);
   if (!search) {
     return {};
   }
-  const query: Record<string, string> = {};
+  const query: Record<string, string | string[]> = {};
   if (search.names.length > 0) {
     query.name = search.names.join(",");
   }
@@ -382,8 +438,10 @@ export const toClassicQuery = (
   if (search.until) {
     query.maximum = search.until;
   }
-  if (refine.opponent.trim()) {
-    query.opponent = refine.opponent.trim();
+  // the Classic view has no way to leave an opponent out
+  const kept = refine.opponents.filter((entry) => !entry.startsWith("-"));
+  if (kept.length > 0) {
+    query.opponent = kept.length === 1 ? kept[0] : kept;
   }
   return query;
 };

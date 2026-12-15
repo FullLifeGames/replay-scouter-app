@@ -201,7 +201,7 @@
                 :title="`Only Games against ${row.key}`"
                 @click="
                   scout.refine(
-                    { opponent: row.key },
+                    { opponents: [row.key] },
                     `Filtered to Games against ${row.key}`,
                   )
                 "

@@ -537,7 +537,12 @@ import {
   type Condition,
   type TeamsAs,
 } from "@/tournament/filter";
-import { formatCount, shortenFormatName, toId } from "@/tournament/model";
+import {
+  formatCount,
+  formatSearchIds,
+  shortenFormatName,
+  toId,
+} from "@/tournament/model";
 import { carriersOf, vocabularyOf } from "@/tournament/statistics";
 import type { Suggestion } from "@/tournament/suggestions";
 import type { Highlight } from "@/tournament/useTournamentView";
@@ -716,8 +721,9 @@ const dumpOptions = (text: string): Suggestion[] => {
       const id = toId(file.replace(/\.json$/i, ""));
       return (
         wanted === "" ||
-        id.includes(wanted) ||
-        toId(formatName(id)).includes(wanted)
+        formatSearchIds(id, formatName(id)).some((text) =>
+          text.includes(wanted),
+        )
       );
     })
     .slice(0, 25)

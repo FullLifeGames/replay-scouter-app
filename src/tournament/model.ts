@@ -141,6 +141,13 @@ export const shortenFormatName = (name: string) =>
     .replace("[Gen ", "G")
     .replace("] ", " ");
 
+/** What a Format is found by, as ids: its id, its name and its short name ("gen5ou", "[Gen 5] OU", "BW OU"). */
+export const formatSearchIds = (id: string, name: string) => [
+  id,
+  toId(name),
+  toId(shortenFormatName(name)),
+];
+
 // ---------------------------------------------------------------- Players
 
 export interface Player {

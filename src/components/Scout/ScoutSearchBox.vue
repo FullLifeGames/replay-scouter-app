@@ -127,7 +127,7 @@ import formats from "virtual:formats";
 import { canSearch, sameSearch, type Search } from "@/scout/search";
 import { replayIdsIn } from "@/scout/showdown";
 import type { ScoutView } from "@/scout/useScout";
-import { toId } from "@/tournament/model";
+import { formatSearchIds, toId } from "@/tournament/model";
 
 const properties = withDefaults(
   defineProps<{
@@ -188,7 +188,9 @@ const suggestions = computed<Pick[]>(() => {
     .filter(
       (format) =>
         !draft.value.formats.includes(format.id) &&
-        (format.id.includes(wanted) || toId(format.name).includes(wanted)),
+        formatSearchIds(format.id, format.name).some((id) =>
+          id.includes(wanted),
+        ),
     )
     .sort(
       (a, b) =>
@@ -204,8 +206,10 @@ const suggestions = computed<Pick[]>(() => {
         detail: format.id,
       }),
     );
-  // a Format's id typed in full is meant as the Format
-  const exact = found.some((format) => format.value === wanted);
+  // a Format's id or short name typed in full ("gen5ou", "BW OU") is meant as the Format
+  const exact = found.some((format) =>
+    formatSearchIds(format.value, format.label).includes(wanted),
+  );
   const player: Pick = {
     kind: "Player",
     value: typed,

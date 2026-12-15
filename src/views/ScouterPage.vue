@@ -393,12 +393,18 @@ const activeFilterChips = computed<FilterChip[]>(() => {
         }),
     });
   }
-  if (refine.opponent.trim()) {
+  for (const entry of refine.opponents) {
+    const exclude = entry.startsWith("-");
     chips.push({
-      id: `opp:${refine.opponent}`,
+      id: `opp:${entry}`,
+      // struck through when left out, like the Team has chips
       kind: "vs",
-      label: refine.opponent.trim(),
-      remove: () => scout.refine({ opponent: "" }),
+      label: exclude ? entry.slice(1) : entry,
+      exclude,
+      remove: () =>
+        scout.refine({
+          opponents: refine.opponents.filter((other) => other !== entry),
+        }),
     });
   }
   for (const [groupIndex, group] of refine.has.entries()) {

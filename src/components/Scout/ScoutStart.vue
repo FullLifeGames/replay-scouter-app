@@ -1,7 +1,20 @@
 <template>
   <div class="sv-start">
     <header class="sv-hero">
-      <span class="sv-eyebrow">Pokémon Showdown · Local Browser Scouter</span>
+      <div class="sv-viewswitch" role="group" aria-label="Replay Scouter view">
+        <span class="tt-muted tt-small">View</span>
+        <div class="tt-seg tt-sub">
+          <button type="button" class="on" aria-pressed="true">New</button>
+          <button
+            type="button"
+            aria-pressed="false"
+            title="The original Replay Scouter layout; you can switch back here anytime"
+            @click="toClassic"
+          >
+            Classic
+          </button>
+        </div>
+      </div>
       <h2>Scout a player's Teams</h2>
       <p class="tt-muted sv-subtitle">
         Reads public replays straight from Showdown in your browser and caches
