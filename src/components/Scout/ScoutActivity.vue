@@ -172,13 +172,22 @@ const selectedIndex = computed(() =>
 const box = ref<HTMLElement | null>(null);
 const { width: boxWidth } = useElementSize(box);
 
-// as tall as the card leaves room for (beside a taller card in the row), within these bounds
+// as tall as the card leaves room for (beside a taller card in the row), within these bounds;
+// measuring border-box matches offsetHeight on initial mount, avoiding a first-frame jump
 const plot = ref<HTMLElement | null>(null);
-const { height: plotBoxHeight } = useElementSize(plot);
+const { height: plotBoxHeight } = useElementSize(
+  plot,
+  { width: 0, height: 0 },
+  { box: "border-box" },
+);
+const tipBand = 30;
 const minHeight = 144;
 const maxHeight = 300;
 const height = computed(() =>
-  Math.min(maxHeight, Math.max(minHeight, Math.round(plotBoxHeight.value))),
+  Math.min(
+    maxHeight,
+    Math.max(minHeight, Math.round(plotBoxHeight.value) - tipBand),
+  ),
 );
 const top = 16;
 const bottom = 20;

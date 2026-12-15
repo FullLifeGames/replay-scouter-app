@@ -47,8 +47,9 @@ import {
   effectiveSortFor,
   emptyRefinements,
   emptySearch,
-  isLinkableReplay,
+  isLocalReplay,
   linkableSearch,
+  localReplayPrefix,
   parseScoutState,
   readRecent,
   rememberSearch,
@@ -180,8 +181,12 @@ export const extractLocalReplay = (
     try {
       const parsed = JSON.parse(trimmed) as Partial<ReplayFile>;
       if (typeof parsed.log === "string" && parsed.log.length > 0) {
+        const rawId = parsed.id || fileName.replace(/\.[^.]+$/, "");
+        const id = isLocalReplay(rawId)
+          ? rawId
+          : `${localReplayPrefix}${rawId || Date.now()}`;
         return {
-          id: parsed.id ?? fileName.replace(/\.[^.]+$/, ""),
+          id,
           format: parsed.format ?? "",
           formatid: parsed.formatid ?? "",
           players: Array.isArray(parsed.players) ? parsed.players : [],
@@ -210,7 +215,7 @@ export const extractLocalReplay = (
   const formatId = toId(formatName);
   const timeMatch = /^\|t:\|(\d+)$/m.exec(log);
   return {
-    id: `local-${toId(fileName.replace(/\.[^.]+$/, "")) || Date.now()}`,
+    id: `${localReplayPrefix}${toId(fileName.replace(/\.[^.]+$/, "")) || Date.now()}`,
     format: formatName,
     formatid: formatId,
     players: [],
@@ -604,7 +609,7 @@ export const useScout = (options: ScoutOptions = {}) => {
       if (sameSearch(parsed.search, linkableSearch(running))) {
         // the same search, shown otherwise; a link cannot hold the replays of the visitor's own files
         const ownFiles =
-          running?.replays.some((id) => !isLinkableReplay(id)) ?? false;
+          running?.replays.some((id) => isLocalReplay(id)) ?? false;
         state.value =
           ownFiles && running ? { ...parsed, search: clone(running) } : parsed;
         return;

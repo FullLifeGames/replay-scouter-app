@@ -1,5 +1,8 @@
 import {
   defaultScoutState,
+  isLinkableReplay,
+  isLocalReplay,
+  linkableSearch,
   parseScoutState,
   readRecent,
   readViewChoice,
@@ -153,6 +156,21 @@ describe("the page in its URL", () => {
 
   it("has no search without a name, a Format or a replay", () => {
     expect(parseScoutState({ from: "2025-01-01" }).search).toBeNull();
+  });
+
+  it("never treats uploaded local replay ids or offline sessions as linkable", () => {
+    expect(isLocalReplay("local-12345")).toBe(true);
+    expect(isLinkableReplay("local-12345")).toBe(false);
+    expect(isLinkableReplay("gen9ou-2661677128")).toBe(true);
+    expect(
+      linkableSearch({
+        names: ["Alice"],
+        formats: [],
+        replays: ["local-12345"],
+        since: "",
+        until: "",
+      }),
+    ).toBeNull();
   });
 
   it("labels a search", () => {

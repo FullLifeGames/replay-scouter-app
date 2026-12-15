@@ -96,15 +96,18 @@
           <span class="tt-muted">({{ tera.who }})</span>
         </span>
         <span class="tt-mmeta-actions" @click.stop>
-          <a :href="replayUrl(game.id)" target="_blank" rel="noopener"
-            >Replay ↗&#xFE0E;</a
-          >
-          <a
-            :href="getAnalyzeLink(replayUrl(game.id))"
-            target="_blank"
-            rel="noopener"
-            >Analyze ↗&#xFE0E;</a
-          >
+          <template v-if="linkable">
+            <a :href="replayUrl(game.id)" target="_blank" rel="noopener"
+              >Replay ↗&#xFE0E;</a
+            >
+            <a
+              :href="getAnalyzeLink(replayUrl(game.id))"
+              target="_blank"
+              rel="noopener"
+              >Analyze ↗&#xFE0E;</a
+            >
+          </template>
+          <span v-else class="tt-muted">local file</span>
           <span class="tt-chev" aria-hidden="true">{{ open ? "▴" : "▾" }}</span>
         </span>
       </div>
@@ -159,16 +162,19 @@
         </div>
         <GameDetails :game="game" :left="left" />
         <div class="tt-line tt-small" style="margin-top: 8px">
-          <a :href="replayUrl(game.id)" target="_blank" rel="noopener"
-            >Replay ↗&#xFE0E;</a
-          >
-          <a
-            :href="getAnalyzeLink(replayUrl(game.id))"
-            target="_blank"
-            rel="noopener"
-            >Analyze ↗&#xFE0E;</a
-          >
-          <span class="tt-muted">{{ game.id }}</span>
+          <template v-if="linkable">
+            <a :href="replayUrl(game.id)" target="_blank" rel="noopener"
+              >Replay ↗&#xFE0E;</a
+            >
+            <a
+              :href="getAnalyzeLink(replayUrl(game.id))"
+              target="_blank"
+              rel="noopener"
+              >Analyze ↗&#xFE0E;</a
+            >
+          </template>
+          <span v-else class="tt-muted">local file ·</span>
+          <span class="tt-muted">{{ displayId }}</span>
         </div>
       </div>
     </div>
@@ -177,6 +183,7 @@
 
 <script setup lang="ts">
 import { isSmogTours, remainingOf, type ScoutedGame } from "@/scout/games";
+import { isLocalReplay, localReplayPrefix } from "@/scout/search";
 import { toApiTeam } from "@/tournament/export";
 import { endLabels, replayUrl, type GameSide } from "@/tournament/model";
 import type { Highlight } from "@/tournament/useTournamentView";
@@ -208,6 +215,12 @@ const mine = computed(() => properties.scouted.searched !== null);
 const left = computed(() => properties.scouted.mine);
 const right = computed(() => properties.scouted.mine.opponent);
 const smogTours = computed(() => isSmogTours(game.value.id));
+const linkable = computed(() => !isLocalReplay(game.value.id));
+const displayId = computed(() =>
+  isLocalReplay(game.value.id)
+    ? game.value.id.slice(localReplayPrefix.length)
+    : game.value.id,
+);
 
 /** Bring-6-Pick-4 / Bring-6-Pick-3 formats where unbrought bench Pokémon should be visually dimmed. */
 const bringLimited = computed(() =>

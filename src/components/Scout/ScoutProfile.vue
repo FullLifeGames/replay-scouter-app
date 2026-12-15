@@ -43,227 +43,241 @@
       </div>
     </div>
 
-    <!-- Activity & Top Pokémon -->
-    <div class="sv-pgrid two">
-      <div class="tt-card sv-pcard sv-pfill">
-        <div class="tt-line" style="justify-content: space-between">
-          <div>
-            <div class="tt-label">Activity: Games per month</div>
-            <div class="tt-muted tt-small">
-              Click a bar to filter Games to that month
-            </div>
-          </div>
-          <div
-            v-if="decided > 0"
-            class="tt-line tt-small tt-muted"
-            style="gap: 8px"
-          >
-            <span class="sv-legend"><i class="win" />Won</span>
-            <span class="sv-legend"><i class="loss" />Lost</span>
-          </div>
-        </div>
-        <ScoutActivity
-          :months="months"
-          :selected-month="scout.state.value.refine.month"
-          @pick="toggleMonth"
-        />
-      </div>
-
-      <div class="tt-card sv-pcard">
-        <div class="tt-line" style="justify-content: space-between">
-          <div class="tt-label">Brings most</div>
-          <span class="tt-muted tt-small">share · win % (click filters)</span>
-        </div>
-        <div class="sv-ptiles">
-          <button
-            v-for="row in pokemon.slice(0, 12)"
-            :key="row.key"
-            type="button"
-            class="sv-ptile"
-            :title="`${row.key}: ${row.games} Games, ${percent(row.won, row.decided)} won. Click: only Games with ${row.key}`"
-            @click="
-              scout.require(
-                [{ kind: 'pokemon', name: row.key, exclude: false }],
-                row.key,
-              )
-            "
-          >
-            <IconRenderer class="tt-pi" :name="row.key" />
-            <span class="sv-ptilename">{{ row.key }}</span>
-            <span class="sv-ptilestats">
-              <span>{{ percent(row.games, summary.games) }}</span>
-              <span :class="winRateClass(row.won, row.decided)">{{
-                percent(row.won, row.decided)
-              }}</span>
-            </span>
-          </button>
-        </div>
-      </div>
+    <div v-if="summary.games === 0" class="tt-note">
+      No Games fit the filters.
+      <button
+        v-if="scout.refinements.value > 0"
+        type="button"
+        class="tt-btn link"
+        @click="scout.clearRefinements()"
+      >
+        Clear filters
+      </button>
     </div>
 
-    <!-- 3-Column Breakdown: Formats, Clickable Leads/Tera, Opponents -->
-    <div class="sv-pgrid">
-      <div class="tt-card sv-pcard">
-        <div class="tt-label">Formats</div>
-        <div>
-          <button
-            v-for="row in formats.slice(0, 7)"
-            :key="row.key"
-            type="button"
-            class="sv-fbar"
-            :class="{ on: chosenFormats.includes(row.key) }"
-            :title="`Only ${scout.formatName(row.key)}`"
-            @click="toggleFormat(row.key)"
-          >
-            <span>{{ scout.shortFormat(row.key) }}</span>
-            <span class="tt-bar"
-              ><i
-                :style="{
-                  width: `${formatsTotal > 0 ? (row.games / formatsTotal) * 100 : 0}%`,
-                }"
-            /></span>
-            <span class="tt-muted"
-              >{{ row.games }} · {{ percent(row.won, row.decided) }}</span
+    <template v-else>
+      <!-- Activity & Top Pokémon -->
+      <div class="sv-pgrid two">
+        <div class="tt-card sv-pcard sv-pfill">
+          <div class="tt-line" style="justify-content: space-between">
+            <div>
+              <div class="tt-label">Activity: Games per month</div>
+              <div class="tt-muted tt-small">
+                Click a bar to filter Games to that month
+              </div>
+            </div>
+            <div
+              v-if="decided > 0"
+              class="tt-line tt-small tt-muted"
+              style="gap: 8px"
             >
-          </button>
+              <span class="sv-legend"><i class="win" />Won</span>
+              <span class="sv-legend"><i class="loss" />Lost</span>
+            </div>
+          </div>
+          <ScoutActivity
+            :months="months"
+            :selected-month="scout.state.value.refine.month"
+            @pick="toggleMonth"
+          />
+        </div>
+
+        <div class="tt-card sv-pcard">
+          <div class="tt-line" style="justify-content: space-between">
+            <div class="tt-label">Brings most</div>
+            <span class="tt-muted tt-small">share · win % (click filters)</span>
+          </div>
+          <div class="sv-ptiles">
+            <button
+              v-for="row in pokemon.slice(0, 12)"
+              :key="row.key"
+              type="button"
+              class="sv-ptile"
+              :title="`${row.key}: ${row.games} Games, ${percent(row.won, row.decided)} won. Click: only Games with ${row.key}`"
+              @click="
+                scout.require(
+                  [{ kind: 'pokemon', name: row.key, exclude: false }],
+                  row.key,
+                )
+              "
+            >
+              <IconRenderer class="tt-pi" :name="row.key" />
+              <span class="sv-ptilename">{{ row.key }}</span>
+              <span class="sv-ptilestats">
+                <span>{{ percent(row.games, summary.games) }}</span>
+                <span :class="winRateClass(row.won, row.decided)">{{
+                  percent(row.won, row.decided)
+                }}</span>
+              </span>
+            </button>
+          </div>
         </div>
       </div>
 
-      <div class="tt-card sv-pcard">
-        <div class="tt-label">Leads</div>
-        <div class="tt-kv">
-          <div v-for="row in leads.slice(0, 5)" :key="row.key">
+      <!-- 3-Column Breakdown: Formats, Clickable Leads/Tera, Opponents -->
+      <div class="sv-pgrid">
+        <div class="tt-card sv-pcard">
+          <div class="tt-label">Formats</div>
+          <div>
             <button
+              v-for="row in formats.slice(0, 7)"
+              :key="row.key"
               type="button"
-              class="tt-btn link sv-kvlink"
-              :title="`Only Games leading ${row.key}`"
-              @click="pickLead(row.key)"
+              class="sv-fbar"
+              :class="{ on: chosenFormats.includes(row.key) }"
+              :title="`Only ${scout.formatName(row.key)}`"
+              @click="toggleFormat(row.key)"
             >
-              <span class="sv-minis"
-                ><IconRenderer
-                  v-for="mon in row.key.split(' + ')"
-                  :key="mon"
-                  class="tt-pi tt-mini"
-                  :name="mon" /></span
-              >{{ row.key }}
+              <span>{{ scout.shortFormat(row.key) }}</span>
+              <span class="tt-bar"
+                ><i
+                  :style="{
+                    width: `${formatsTotal > 0 ? (row.games / formatsTotal) * 100 : 0}%`,
+                  }"
+              /></span>
+              <span class="tt-muted"
+                >{{ row.games }} · {{ percent(row.won, row.decided) }}</span
+              >
             </button>
-            <span class="tt-muted"
-              >{{ row.games }} · {{ percent(row.won, row.decided) }}</span
-            >
           </div>
-          <div v-if="leads.length === 0" class="tt-muted">No leads seen</div>
         </div>
-        <template v-if="tera">
-          <div class="tt-label" style="margin-top: 8px">Tera</div>
+
+        <div class="tt-card sv-pcard">
+          <div class="tt-label">Leads</div>
           <div class="tt-kv">
-            <div v-for="row in teras.slice(0, 5)" :key="row.key">
+            <div v-for="row in leads.slice(0, 5)" :key="row.key">
               <button
                 type="button"
                 class="tt-btn link sv-kvlink"
-                :title="`Only Games with ${row.key}`"
-                @click="pickTera(row.key)"
+                :title="`Only Games leading ${row.key}`"
+                @click="pickLead(row.key)"
               >
                 <span class="sv-minis"
                   ><IconRenderer
+                    v-for="mon in row.key.split(' + ')"
+                    :key="mon"
                     class="tt-pi tt-mini"
-                    :name="row.key.split(': ')[0]" /></span
-                >{{ row.key.replace(": ", " → ") }}
+                    :name="mon" /></span
+                >{{ row.key }}
               </button>
-              <span class="tt-muted">{{ row.games }}</span>
+              <span class="tt-muted"
+                >{{ row.games }} · {{ percent(row.won, row.decided) }}</span
+              >
             </div>
-            <div v-if="teras.length === 0" class="tt-muted">
-              No Tera in these Games
+            <div v-if="leads.length === 0" class="tt-muted">No leads seen</div>
+          </div>
+          <template v-if="tera">
+            <div class="tt-label" style="margin-top: 8px">Tera</div>
+            <div class="tt-kv">
+              <div v-for="row in teras.slice(0, 5)" :key="row.key">
+                <button
+                  type="button"
+                  class="tt-btn link sv-kvlink"
+                  :title="`Only Games with ${row.key}`"
+                  @click="pickTera(row.key)"
+                >
+                  <span class="sv-minis"
+                    ><IconRenderer
+                      class="tt-pi tt-mini"
+                      :name="row.key.split(': ')[0]" /></span
+                  >{{ row.key.replace(": ", " → ") }}
+                </button>
+                <span class="tt-muted">{{ row.games }}</span>
+              </div>
+              <div v-if="teras.length === 0" class="tt-muted">
+                No Tera in these Games
+              </div>
+            </div>
+          </template>
+        </div>
+
+        <div class="tt-card sv-pcard">
+          <div class="tt-label">Plays most against</div>
+          <div class="tt-kv">
+            <div v-for="row in rivals.slice(0, 8)" :key="row.key">
+              <button
+                type="button"
+                class="tt-btn link"
+                :title="`Only Games against ${row.key}`"
+                @click="
+                  scout.refine(
+                    { opponent: row.key },
+                    `Filtered to Games against ${row.key}`,
+                  )
+                "
+              >
+                {{ row.key }}
+              </button>
+              <span :class="winRateClass(row.won, row.decided)">
+                {{ row.won }}–{{ row.decided - row.won }}
+              </span>
             </div>
           </div>
-        </template>
+        </div>
       </div>
 
-      <div class="tt-card sv-pcard">
-        <div class="tt-label">Plays most against</div>
-        <div class="tt-kv">
-          <div v-for="row in rivals.slice(0, 8)" :key="row.key">
+      <!-- Signature Teams (jumps straight to & expands that Team) & Recurring Cores -->
+      <div class="sv-pgrid two">
+        <div class="tt-card sv-pcard">
+          <div class="tt-label">Teams brought most</div>
+          <div class="sv-topteams">
             <button
+              v-for="entry in topTeams"
+              :key="entry.use.key"
               type="button"
-              class="tt-btn link"
-              :title="`Only Games against ${row.key}`"
-              @click="
-                scout.refine(
-                  { opponent: row.key },
-                  `Filtered to Games against ${row.key}`,
-                )
-              "
+              class="sv-topteam"
+              title="Open this Team in the Teams tab"
+              @click="scout.openTeam(entry.use.key)"
             >
-              {{ row.key }}
+              <TeamIcons :team="entry.use.team" />
+              <span class="tt-small"
+                ><b>{{ entry.use.games.length }}</b>
+                {{ entry.use.games.length === 1 ? "Game" : "Games" }} ·
+                {{ entry.won }}–{{ entry.lost }} ·
+                {{ scout.shortFormat(entry.use.games[0].game.format) }} →</span
+              >
             </button>
-            <span :class="winRateClass(row.won, row.decided)">
-              {{ row.won }}–{{ row.decided - row.won }}
-            </span>
           </div>
         </div>
-      </div>
-    </div>
 
-    <!-- Signature Teams (jumps straight to & expands that Team) & Recurring Cores -->
-    <div class="sv-pgrid two">
-      <div class="tt-card sv-pcard sv-pfill">
-        <div class="tt-label">Teams brought most</div>
-        <div class="sv-topteams">
-          <button
-            v-for="entry in topTeams"
-            :key="entry.use.key"
-            type="button"
-            class="sv-topteam"
-            title="Open this Team in the Teams tab"
-            @click="scout.openTeam(entry.use.key)"
-          >
-            <TeamIcons :team="entry.use.team" />
-            <span class="tt-small"
-              ><b>{{ entry.use.games.length }}</b>
-              {{ entry.use.games.length === 1 ? "Game" : "Games" }} ·
-              {{ entry.won }}–{{ entry.lost }} ·
-              {{ scout.shortFormat(entry.use.games[0].game.format) }} →</span
-            >
-          </button>
-        </div>
-      </div>
-
-      <div class="tt-card sv-pcard">
-        <div class="tt-label">Cores they come back to</div>
-        <div class="tt-kv">
-          <div v-for="core in cores.slice(0, 6)" :key="core.pokemon.join()">
-            <button
-              type="button"
-              class="tt-btn link sv-kvlink"
-              title="Only Games with these three"
-              @click="
-                scout.require(
-                  core.pokemon.map((mon) => ({
-                    kind: 'pokemon',
-                    name: mon,
-                    exclude: false,
-                  })),
-                  core.pokemon.join(' + '),
-                )
-              "
-            >
-              <span class="sv-minis"
-                ><IconRenderer
-                  v-for="mon in core.pokemon"
-                  :key="mon"
-                  class="tt-pi tt-mini"
-                  :name="mon" /></span
-              >{{ core.pokemon.join(" + ") }}
-            </button>
-            <span class="tt-muted"
-              >{{ core.games }} Games · {{ core.teams }} Teams</span
-            >
-          </div>
-          <div v-if="cores.length === 0" class="tt-muted">
-            No three Pokémon come back in different Teams
+        <div class="tt-card sv-pcard">
+          <div class="tt-label">Cores they come back to</div>
+          <div class="tt-kv">
+            <div v-for="core in cores.slice(0, 6)" :key="core.pokemon.join()">
+              <button
+                type="button"
+                class="tt-btn link sv-kvlink"
+                title="Only Games with these three"
+                @click="
+                  scout.require(
+                    core.pokemon.map((mon) => ({
+                      kind: 'pokemon',
+                      name: mon,
+                      exclude: false,
+                    })),
+                    core.pokemon.join(' + '),
+                  )
+                "
+              >
+                <span class="sv-minis"
+                  ><IconRenderer
+                    v-for="mon in core.pokemon"
+                    :key="mon"
+                    class="tt-pi tt-mini"
+                    :name="mon" /></span
+                >{{ core.pokemon.join(" + ") }}
+              </button>
+              <span class="tt-muted"
+                >{{ core.games }} Games · {{ core.teams }} Teams</span
+              >
+            </div>
+            <div v-if="cores.length === 0" class="tt-muted">
+              No three Pokémon come back in different Teams
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </template>
   </div>
 </template>
 

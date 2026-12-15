@@ -243,6 +243,9 @@ describe("the Replay Scouter page", () => {
     await settle();
     expect(wrapper.find(".sv-start").exists()).toBe(false);
     expect(wrapper.findAll(".tt-match")).toHaveLength(1);
+    // offline files never render dead Showdown links
+    expect(wrapper.get(".tt-match").findAll("a")).toHaveLength(0);
+    expect(textOf(wrapper.get(".tt-match"))).toContain("local file");
     // the URL cannot bring a visitor's own file back: it holds what it can
     expect(router.currentRoute.value.query).toEqual({ tab: "games" });
 
@@ -255,6 +258,58 @@ describe("the Replay Scouter page", () => {
       expect.stringContaining("replay."),
       expect.anything(),
     );
+  });
+
+  it("keeps numeric .log, .json, and name-scoped offline imports out of the URL", async () => {
+    const upload = async (name: string, content: string) => {
+      const input = wrapper.get('.sv-start input[type="file"]');
+      Object.defineProperty(input.element, "files", {
+        value: [{ name, text: () => Promise.resolve(content) }],
+        configurable: true,
+      });
+      await input.trigger("change");
+      await settle();
+    };
+
+    // Numeric filename ("local-12345") must not look like a Showdown replay id
+    await open("/replayScouter");
+    await upload("12345.log", logs["gen9ou-2661677128"].log);
+    await tab("Games");
+    await settle();
+    expect(router.currentRoute.value.query).toEqual({ tab: "games" });
+    expect(wrapper.findAll(".tt-match")).toHaveLength(1);
+
+    // Uploaded .json with a Showdown-shaped id + typed player name stays offline and out of the URL
+    wrapper.unmount();
+    await open("/replayScouter");
+    const searchInput = wrapper.get("#sv-start-search");
+    await searchInput.setValue("Histriman");
+    await searchInput.trigger("keydown", { key: "Enter" });
+    await upload(
+      "gen9ou-9999999.json",
+      JSON.stringify({
+        id: "gen9ou-9999999",
+        format: "[Gen 9] OU",
+        formatid: "gen9ou",
+        log: logs["gen9ou-2661677128"].log,
+      }),
+    );
+    await tab("Games");
+    await settle();
+    expect(router.currentRoute.value.query).toEqual({ tab: "games" });
+    expect(wrapper.findAll(".tt-match")).toHaveLength(1);
+    expect(vi.mocked(fetch)).not.toHaveBeenCalledWith(
+      expect.stringContaining("replay."),
+      expect.anything(),
+    );
+  });
+
+  it("shows an empty state on Profile when filters exclude every Game", async () => {
+    await open("/replayScouter?name=Histriman&tab=profile&res=lost");
+    expect(textOf(wrapper.get(".sv-profile"))).toContain(
+      "No Games fit the filters.",
+    );
+    expect(wrapper.find(".sv-activity").exists()).toBe(false);
   });
 
   it("reads a search again from the browser's store", async () => {

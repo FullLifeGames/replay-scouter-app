@@ -139,12 +139,21 @@ export const canSearch = (search: Search) =>
   search.formats.length > 0 ||
   search.replays.length > 0;
 
-/** Whether a link can hold a replay: not one read from the visitor's own file ("local-…"). */
-export const isLinkableReplay = (id: string) => replayIdOf(id) !== null;
+export const localReplayPrefix = "local-";
 
-/** The part of a search that a link can hold; null when nothing is left without the own files. */
+/** Whether a replay came from the visitor's own uploaded file rather than Showdown. */
+export const isLocalReplay = (id: string) => id.startsWith(localReplayPrefix);
+
+/** Whether a link can hold a replay: a real Showdown id, never an uploaded local file ("local-…"). */
+export const isLinkableReplay = (id: string) =>
+  !isLocalReplay(id) && replayIdOf(id) !== null;
+
+/**
+ * The part of a search that a link can hold; null for offline file sessions (whose Games cannot be
+ * fetched back from a URL, even when scoped to a player name).
+ */
 export const linkableSearch = (search: Search | null): Search | null => {
-  if (!search) {
+  if (!search || search.replays.some((id) => isLocalReplay(id))) {
     return null;
   }
   const linkable = {

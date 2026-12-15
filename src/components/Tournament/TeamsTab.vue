@@ -155,18 +155,21 @@
                     <span class="tt-muted"
                       >· {{ resultOf(side) }} · {{ whereOf(side) }}</span
                     >
-                    <a
-                      :href="replayUrl(side.game.id)"
-                      target="_blank"
-                      rel="noopener"
-                      >Replay ↗</a
-                    >
-                    <a
-                      :href="getAnalyzeLink(replayUrl(side.game.id))"
-                      target="_blank"
-                      rel="noopener"
-                      >Analyze ↗</a
-                    >
+                    <template v-if="!isLocalReplay(side.game.id)">
+                      <a
+                        :href="replayUrl(side.game.id)"
+                        target="_blank"
+                        rel="noopener"
+                        >Replay ↗&#xFE0E;</a
+                      >
+                      <a
+                        :href="getAnalyzeLink(replayUrl(side.game.id))"
+                        target="_blank"
+                        rel="noopener"
+                        >Analyze ↗&#xFE0E;</a
+                      >
+                    </template>
+                    <span v-else class="tt-muted"> · local file</span>
                   </div>
                 </div>
               </div>
@@ -255,6 +258,7 @@
 <script setup lang="ts">
 import type { Team as ApiTeam } from "@/api";
 import useEmitter from "@/plugins/emitter";
+import { isLocalReplay } from "@/scout/search";
 import { teamsJson, teamsText, toApiTeam } from "@/tournament/export";
 import type { SortKey, TeamsAs } from "@/tournament/filter";
 import {
