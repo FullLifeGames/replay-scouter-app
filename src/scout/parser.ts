@@ -37,14 +37,18 @@ export const createReplayParser = (): {
       });
       worker.addEventListener(
         "message",
-        (event: MessageEvent<{ id: number; game?: ScoutGame; error?: string }>) => {
+        (
+          event: MessageEvent<{ id: number; game?: ScoutGame; error?: string }>,
+        ) => {
           const job = pending.get(event.data.id);
           if (!job) {
             return;
           }
           pending.delete(event.data.id);
           if (event.data.error !== undefined || !event.data.game) {
-            job.reject(new Error(event.data.error ?? "Replay could not be parsed"));
+            job.reject(
+              new Error(event.data.error ?? "Replay could not be parsed"),
+            );
           } else {
             job.resolve(event.data.game);
           }

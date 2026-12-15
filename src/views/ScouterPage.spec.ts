@@ -4,7 +4,7 @@ import type { ComponentCustomProperties } from "vue";
 import { createMemoryHistory, createRouter, type Router } from "vue-router";
 import createCustomRouter, { routes } from "@/router";
 import { rememberViewChoice } from "@/scout/search";
-import { replayFile, type Fixture } from "@/scout/testData";
+import { logs, replayFile, type Fixture } from "@/scout/testData";
 import ScouterPage from "./ScouterPage.vue";
 
 const day = 86_400;
@@ -156,7 +156,9 @@ describe("the Replay Scouter page", () => {
     const metaSpans = first
       .findAll(".tt-mmeta > span")
       .map((item) => textOf(item));
-    expect(metaSpans).toEqual(expect.arrayContaining(["6 turns", "rated 1311"]));
+    expect(metaSpans).toEqual(
+      expect.arrayContaining(["6 turns", "rated 1311"]),
+    );
     expect(metaSpans).not.toContain("forfeit");
   });
 
@@ -218,6 +220,41 @@ describe("the Replay Scouter page", () => {
     expect(wrapper.findAll(".tt-match")).toHaveLength(0);
     expect(textOf(wrapper)).toContain("No Games fit the filters.");
     expect(vi.mocked(fetch).mock.calls.length).toBe(asked);
+  });
+
+  it("keeps the Games of offline replay files when the tab changes", async () => {
+    await open("/replayScouter");
+    const input = wrapper.get('.sv-start input[type="file"]');
+    // jsdom's File cannot give its text: the import reads only the name and the text
+    const file = {
+      name: "gen9ou-2661677128.log",
+      text: () => Promise.resolve(logs["gen9ou-2661677128"].log),
+    };
+    Object.defineProperty(input.element, "files", {
+      value: [file],
+      configurable: true,
+    });
+    await input.trigger("change");
+    await settle();
+    expect(wrapper.find(".sv-start").exists()).toBe(false);
+    expect(textOf(wrapper.get(".sv-querybar"))).toContain("1 Game");
+
+    await tab("Games");
+    await settle();
+    expect(wrapper.find(".sv-start").exists()).toBe(false);
+    expect(wrapper.findAll(".tt-match")).toHaveLength(1);
+    // the URL cannot bring a visitor's own file back: it holds what it can
+    expect(router.currentRoute.value.query).toEqual({ tab: "games" });
+
+    await tab("Stats");
+    await tab("Teams");
+    await settle();
+    expect(wrapper.find(".sv-start").exists()).toBe(false);
+    expect(wrapper.findAll(".tt-teamrow")).toHaveLength(2);
+    expect(vi.mocked(fetch)).not.toHaveBeenCalledWith(
+      expect.stringContaining("replay."),
+      expect.anything(),
+    );
   });
 
   it("reads a search again from the browser's store", async () => {

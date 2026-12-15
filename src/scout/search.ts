@@ -139,6 +139,21 @@ export const canSearch = (search: Search) =>
   search.formats.length > 0 ||
   search.replays.length > 0;
 
+/** Whether a link can hold a replay: not one read from the visitor's own file ("local-…"). */
+export const isLinkableReplay = (id: string) => replayIdOf(id) !== null;
+
+/** The part of a search that a link can hold; null when nothing is left without the own files. */
+export const linkableSearch = (search: Search | null): Search | null => {
+  if (!search) {
+    return null;
+  }
+  const linkable = {
+    ...search,
+    replays: search.replays.filter((id) => isLinkableReplay(id)),
+  };
+  return canSearch(linkable) ? linkable : null;
+};
+
 const normalizedList = (items: string[]) =>
   items.map((item) => toId(item)).sort();
 
@@ -294,7 +309,7 @@ export const toScoutQuery = (state: ScoutState): Record<string, string> => {
       query[key] = value;
     }
   };
-  const search = state.search;
+  const search = linkableSearch(state.search);
   if (search) {
     set("name", search.names.join(","));
     set("format", search.formats.join(","));
@@ -336,6 +351,7 @@ export const toClassicQuery = (
   search: Search | null,
   refine: Refinements,
 ): Record<string, string> => {
+  search = linkableSearch(search);
   if (!search) {
     return {};
   }
@@ -404,7 +420,9 @@ export const rememberSearch = (entry: RecentSearch) =>
   writeRecent(
     [
       entry,
-      ...readRecent().filter((other) => !sameSearch(other.search, entry.search)),
+      ...readRecent().filter(
+        (other) => !sameSearch(other.search, entry.search),
+      ),
     ].slice(0, recentLimit),
   );
 

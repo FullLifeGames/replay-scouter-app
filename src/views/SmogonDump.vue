@@ -72,10 +72,7 @@
     <div v-if="failure" class="tt-note error" role="alert">
       Could not load Smogon Team Dump: {{ failure }}.
     </div>
-    <div
-      v-else-if="state.dumps.length === 0 && !loadingList"
-      class="tt-note"
-    >
+    <div v-else-if="state.dumps.length === 0 && !loadingList" class="tt-note">
       Pick one or more Formats above to browse complete Showdown teams scraped
       from Smogon, with instant Pokémon/move filters and usage statistics.
     </div>
@@ -221,10 +218,7 @@
           </button>
         </div>
 
-        <ActiveFiltersBar
-          :chips="activeFilterChips"
-          @clear="clearFilters"
-        />
+        <ActiveFiltersBar :chips="activeFilterChips" @clear="clearFilters" />
 
         <div v-if="loadingTeams" class="tt-note">Loading teams…</div>
 
@@ -509,11 +503,7 @@
       </section>
     </div>
 
-    <UndoToast
-      :text="toast?.text"
-      @undo="undo"
-      @dismiss="toast = null"
-    />
+    <UndoToast :text="toast?.text" @undo="undo" @dismiss="toast = null" />
   </div>
 </template>
 
@@ -744,7 +734,9 @@ const allSides = computed(() => loadedTeams.value.map((entry) => entry.side));
 const vocabulary = computed(() => vocabularyOf(allSides.value));
 const carriersFor = (pokemon: string[]) => carriersOf(allSides.value, pokemon);
 
-const filtered = computed(() => filterDumpTeams(loadedTeams.value, state.value));
+const filtered = computed(() =>
+  filterDumpTeams(loadedTeams.value, state.value),
+);
 const sorted = computed(() =>
   sortDumpTeams(filtered.value, state.value.sort, state.value.reversed),
 );

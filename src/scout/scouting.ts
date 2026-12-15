@@ -115,7 +115,10 @@ export const createScouting = (
     } else {
       const boundary = own.at(-1)!.uploadtime;
       // Preserve a 51st entry sharing the exact same upload second before stepping `before` below it
-      if (page[searchPageSize] && page[searchPageSize].uploadtime === boundary) {
+      if (
+        page[searchPageSize] &&
+        page[searchPageSize].uploadtime === boundary
+      ) {
         stream.waiting.push(page[searchPageSize]);
       }
       stream.query = { ...stream.query, before: boundary };

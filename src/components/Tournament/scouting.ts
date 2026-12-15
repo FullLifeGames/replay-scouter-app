@@ -15,4 +15,5 @@ export interface StatsContext {
   hideTournamentKpis?: boolean;
 }
 
-export const statsContextKey: InjectionKey<StatsContext> = Symbol("statsContext");
+export const statsContextKey: InjectionKey<StatsContext> =
+  Symbol("statsContext");

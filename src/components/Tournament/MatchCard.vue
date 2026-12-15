@@ -97,9 +97,7 @@
             rel="noopener"
             >Analyze ↗&#xFE0E;</a
           >
-          <span class="tt-chev" aria-hidden="true">{{
-            open ? "▴" : "▾"
-          }}</span>
+          <span class="tt-chev" aria-hidden="true">{{ open ? "▴" : "▾" }}</span>
         </span>
       </div>
     </div>
@@ -142,7 +140,10 @@
           >
         </h4>
         <div class="tt-gsides">
-          <div v-for="(side, sideIndex) in [game.left, game.right]" :key="`${game.id}-${sideIndex}`">
+          <div
+            v-for="(side, sideIndex) in [game.left, game.right]"
+            :key="`${game.id}-${sideIndex}`"
+          >
             <div
               class="tt-line"
               style="justify-content: space-between; margin-bottom: 4px"

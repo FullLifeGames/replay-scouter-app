@@ -73,7 +73,12 @@ export const dumpSortKeys: {
   usual: string;
   turned: string;
 }[] = [
-  { key: "score", label: "Score", usual: "highest first", turned: "lowest first" },
+  {
+    key: "score",
+    label: "Score",
+    usual: "highest first",
+    turned: "lowest first",
+  },
   { key: "likes", label: "Likes", usual: "most first", turned: "fewest first" },
   { key: "date", label: "Date", usual: "newest first", turned: "oldest first" },
   { key: "author", label: "Author", usual: "A to Z", turned: "Z to A" },
@@ -136,7 +141,8 @@ export const parseDumpEntries = (
       continue;
     }
     const effectiveFormat = formatId || toId(entry.Definition);
-    const author = decodeHtmlEntities(entry.PostedBy || "Unknown").trim() || "Unknown";
+    const author =
+      decodeHtmlEntities(entry.PostedBy || "Unknown").trim() || "Unknown";
     const title = decodeHtmlEntities(entry.TeamTitle?.trim() || "");
     const tag = decodeHtmlEntities(entry.TeamTag?.trim() || "");
     const team = buildTeam(parsed.map((mon) => toModelPokemon(mon)));
@@ -250,7 +256,9 @@ export const filterDumpTeams = (
       return false;
     }
     if (hasText && !meetsText(entry.side, parsedText)) {
-      const meta = toId(`${entry.title} ${entry.author} ${entry.tag} ${entry.formatId}`);
+      const meta = toId(
+        `${entry.title} ${entry.author} ${entry.tag} ${entry.formatId}`,
+      );
       const metaFits = parsedText.mine.every(
         (word) => meta.includes(word.id) !== word.exclude,
       );

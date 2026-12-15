@@ -40,10 +40,7 @@
           </button>
         </div>
 
-        <ActiveFiltersBar
-          :chips="activeFilterChips"
-          @clear="clearFilters"
-        />
+        <ActiveFiltersBar :chips="activeFilterChips" @clear="clearFilters" />
 
         <div
           v-if="

@@ -134,7 +134,9 @@ describe("the downloader", () => {
       {
         status: 429,
         ok: false,
-        headers: { get: (name: string) => (name === "retry-after" ? "3" : null) },
+        headers: {
+          get: (name: string) => (name === "retry-after" ? "3" : null),
+        },
         json: async () => null,
       },
       answer(200, { id: "ok" }),

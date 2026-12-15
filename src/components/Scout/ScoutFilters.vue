@@ -8,7 +8,7 @@
           id="sv-quick"
           class="tt-text"
           :value="quickText"
-          placeholder='kingambit, vs tusk, -stall…'
+          placeholder="kingambit, vs tusk, -stall…"
           autocomplete="off"
           @input="onQuickInput"
         />
@@ -303,7 +303,8 @@ const opponentOptions = (text: string): Suggestion[] => {
       kind: "player",
       value: row.key,
       label: row.key,
-      detail: row.decided > 0 ? `${row.won}–${row.decided - row.won}` : undefined,
+      detail:
+        row.decided > 0 ? `${row.won}–${row.decided - row.won}` : undefined,
       count: row.games,
     }));
 };

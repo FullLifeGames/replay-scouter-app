@@ -199,7 +199,9 @@ const emit = defineEmits<{
 
 const scouting = inject(scoutingKey, false);
 const statsContext = inject(statsContextKey, null);
-const unit = computed(() => statsContext?.unit ?? (scouting ? "Games" : "Matches"));
+const unit = computed(
+  () => statsContext?.unit ?? (scouting ? "Games" : "Matches"),
+);
 const hideWinRate = computed(() => statsContext?.hideWinRate ?? false);
 
 const textLimit = 2000;

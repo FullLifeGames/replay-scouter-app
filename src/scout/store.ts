@@ -40,8 +40,11 @@ export interface ReplayStore {
   clear?: () => Promise<void>;
 }
 
-const strip = ({ reader: _reader, accessedAt: _accessed, ...replay }: Stored): ReadReplay =>
-  replay;
+const strip = ({
+  reader: _reader,
+  accessedAt: _accessed,
+  ...replay
+}: Stored): ReadReplay => replay;
 
 /** Touch accessedAt in IndexedDB at most once an hour per replay to keep reads mostly readonly. */
 const touchIntervalMs = 3_600_000;

@@ -338,10 +338,16 @@ const sorted = <T>(
     .map((entry) => ({ entry, sortable: describe(entry) }))
     .sort((a, b) => {
       // Unrated Games (rating 0) or Teams without decided Games stay at the bottom either way
-      if (key === "rating" && (a.sortable.rating === 0) !== (b.sortable.rating === 0)) {
+      if (
+        key === "rating" &&
+        (a.sortable.rating === 0) !== (b.sortable.rating === 0)
+      ) {
         return a.sortable.rating === 0 ? 1 : -1;
       }
-      if (key === "winrate" && (a.sortable.winrate < 0) !== (b.sortable.winrate < 0)) {
+      if (
+        key === "winrate" &&
+        a.sortable.winrate < 0 !== b.sortable.winrate < 0
+      ) {
         return a.sortable.winrate < 0 ? 1 : -1;
       }
       const byKey = compare(key, a.sortable, b.sortable);
@@ -404,18 +410,23 @@ export interface TeamUse {
   sides: GameSide[];
 }
 
-/** A stable key for a TeamUse that survives set-merging updates. */
+const teamIds = new WeakMap<Team, string>();
+let lastTeamId = 0;
+
+/**
+ * A stable key for a TeamUse that survives set-merging updates: the Scouter's own key, or else one per
+ * Team, as `teamsOf` groups them. The same Pokémon with other sets or another lead are another Team.
+ */
 export const teamUseKey = (use: TeamUse) => {
   if (use.key) {
     return use.key;
   }
-  const format = use.sides[0]?.game.format ?? "";
-  const threadId = use.sides[0]?.game.match.threadId ?? 0;
-  const species = use.team.pokemon
-    .map((mon) => mon.name)
-    .sort()
-    .join(",");
-  return `${format}|${threadId}|${species}`;
+  let id = teamIds.get(use.team);
+  if (id === undefined) {
+    id = `team-${++lastTeamId}`;
+    teamIds.set(use.team, id);
+  }
+  return id;
 };
 
 export const teamsOf = (sides: GameSide[]): TeamUse[] => {

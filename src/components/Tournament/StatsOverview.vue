@@ -119,9 +119,7 @@ const percent = (part: number, whole: number) => {
 // the Scouter and Smogon Dump pages show their own summaries above the tables
 const scouting = inject(scoutingKey, false);
 const statsContext = inject(statsContextKey, null);
-const hideKpis = computed(
-  () => statsContext?.hideTournamentKpis ?? scouting,
-);
+const hideKpis = computed(() => statsContext?.hideTournamentKpis ?? scouting);
 const hideWinRate = computed(() => statsContext?.hideWinRate ?? false);
 
 const figures = computed(() => {

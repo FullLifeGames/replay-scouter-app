@@ -1,5 +1,10 @@
 <template>
-  <div v-if="chips.length > 0" class="tt-activebar" role="region" aria-label="Active filters">
+  <div
+    v-if="chips.length > 0"
+    class="tt-activebar"
+    role="region"
+    aria-label="Active filters"
+  >
     <span class="tt-label">Active:</span>
     <div class="tt-chips">
       <span

@@ -104,9 +104,7 @@
             </button>
           </div>
           <div
-            v-else-if="
-              scout.replayCount.value === 0 && !scout.loading.value
-            "
+            v-else-if="scout.replayCount.value === 0 && !scout.loading.value"
             class="tt-note"
           >
             Showdown has no public replays for this search.
@@ -130,10 +128,7 @@
                     : 'tt-wr bad'
                 "
                 >{{
-                  percent(
-                    teamSummary.won,
-                    teamSummary.won + teamSummary.lost,
-                  )
+                  percent(teamSummary.won, teamSummary.won + teamSummary.lost)
                 }}
                 won</b
               >

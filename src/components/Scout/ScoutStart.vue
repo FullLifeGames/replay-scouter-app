@@ -375,8 +375,7 @@ const formatGroups = rawGroups
 
 const activeGroup = ref(formatGroups[0]?.id ?? "sv");
 const visibleFormats = computed(
-  () =>
-    formatGroups.find((group) => group.id === activeGroup.value)?.ids ?? [],
+  () => formatGroups.find((group) => group.id === activeGroup.value)?.ids ?? [],
 );
 
 const datePresets = [

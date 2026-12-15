@@ -163,7 +163,9 @@ const visible = computed(() => {
 
 const selectedIndex = computed(() =>
   properties.selectedMonth
-    ? visible.value.findIndex((entry) => entry.month === properties.selectedMonth)
+    ? visible.value.findIndex(
+        (entry) => entry.month === properties.selectedMonth,
+      )
     : -1,
 );
 

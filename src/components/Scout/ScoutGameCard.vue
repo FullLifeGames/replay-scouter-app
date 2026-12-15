@@ -80,10 +80,9 @@
         >
         <template v-if="details">
           <span>{{ details.turns }} turns</span>
-          <span
-            v-if="details.end !== 'faint' && details.end !== 'forfeit'"
-            >{{ endLabels[details.end] }}</span
-          >
+          <span v-if="details.end !== 'faint' && details.end !== 'forfeit'">{{
+            endLabels[details.end]
+          }}</span>
           <span
             v-if="!details.teamPreview"
             class="tt-pill"
@@ -106,9 +105,7 @@
             rel="noopener"
             >Analyze ↗&#xFE0E;</a
           >
-          <span class="tt-chev" aria-hidden="true">{{
-            open ? "▴" : "▾"
-          }}</span>
+          <span class="tt-chev" aria-hidden="true">{{ open ? "▴" : "▾" }}</span>
         </span>
       </div>
     </div>
@@ -116,7 +113,10 @@
       <div class="tt-game">
         <div class="tt-gsides">
           <div>
-            <div class="tt-line" style="justify-content: space-between; margin-bottom: 4px">
+            <div
+              class="tt-line"
+              style="justify-content: space-between; margin-bottom: 4px"
+            >
               <div class="tt-label">{{ left.alt }}</div>
               <button
                 v-if="left.team"
@@ -135,7 +135,10 @@
             />
           </div>
           <div>
-            <div class="tt-line" style="justify-content: space-between; margin-bottom: 4px">
+            <div
+              class="tt-line"
+              style="justify-content: space-between; margin-bottom: 4px"
+            >
               <div class="tt-label">{{ right.alt }}</div>
               <button
                 v-if="right.team"

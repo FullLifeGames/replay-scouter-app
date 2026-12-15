@@ -75,9 +75,7 @@
               {{ recordOf(use).won }}–{{ recordOf(use).lost }}
               <template v-if="recordOf(use).decided >= 2">
                 ({{
-                  Math.round(
-                    (recordOf(use).won / recordOf(use).decided) * 100,
-                  )
+                  Math.round((recordOf(use).won / recordOf(use).decided) * 100)
                 }}%)</template
               >
             </span>
@@ -141,9 +139,7 @@
                 <div class="tt-kv">
                   <div v-for="[name, count] in block.rows" :key="name">
                     <span>{{ name }}</span
-                    ><span class="tt-muted"
-                      >{{ count }} of {{ block.of }}</span
-                    >
+                    ><span class="tt-muted">{{ count }} of {{ block.of }}</span>
                   </div>
                 </div>
               </div>
@@ -195,9 +191,7 @@
               "
             >
               {{
-                copiedKey === `body-${keyOf(use)}`
-                  ? "Copied ✓"
-                  : "Copy as text"
+                copiedKey === `body-${keyOf(use)}` ? "Copied ✓" : "Copy as text"
               }}
             </button>
             <button
@@ -385,7 +379,8 @@ watch(
 const shownUses = computed(() => uses.value.slice(0, shown.value));
 
 const keyOf = (use: TeamUse) => teamUseKey(use);
-const shortFormat = (id: string) => shortenFormatName(properties.formatName(id));
+const shortFormat = (id: string) =>
+  shortenFormatName(properties.formatName(id));
 
 const apiTeamOf = (use: TeamUse) => toApiTeam(use, properties.formatName);
 const apiTeams = computed<ApiTeam[]>(() =>

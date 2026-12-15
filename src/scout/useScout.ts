@@ -47,6 +47,8 @@ import {
   effectiveSortFor,
   emptyRefinements,
   emptySearch,
+  isLinkableReplay,
+  linkableSearch,
   parseScoutState,
   readRecent,
   rememberSearch,
@@ -507,7 +509,8 @@ export const useScout = (options: ScoutOptions = {}) => {
       }
     }
     if (parsedBatch.length === 0) {
-      failure.value = "No valid Showdown replay logs found in the dropped files";
+      failure.value =
+        "No valid Showdown replay logs found in the dropped files";
       return;
     }
     if (!state.value.search) {
@@ -559,7 +562,10 @@ export const useScout = (options: ScoutOptions = {}) => {
 
   const clearCache = async () => {
     await store.clear?.();
-    showToast({ text: "Cleared cached replays", undo: cloneState(state.value) });
+    showToast({
+      text: "Cleared cached replays",
+      undo: cloneState(state.value),
+    });
   };
 
   const loadOlder = () => read(false);
@@ -595,11 +601,17 @@ export const useScout = (options: ScoutOptions = {}) => {
       if (sameQuery(toScoutQuery(parsed), toScoutQuery(state.value))) {
         return;
       }
-      state.value = parsed;
-      if (!sameSearch(parsed.search, running)) {
-        draft.value = parsed.search ? clone(parsed.search) : emptySearch();
-        start(parsed.search);
+      if (sameSearch(parsed.search, linkableSearch(running))) {
+        // the same search, shown otherwise; a link cannot hold the replays of the visitor's own files
+        const ownFiles =
+          running?.replays.some((id) => !isLinkableReplay(id)) ?? false;
+        state.value =
+          ownFiles && running ? { ...parsed, search: clone(running) } : parsed;
+        return;
       }
+      state.value = parsed;
+      draft.value = parsed.search ? clone(parsed.search) : emptySearch();
+      start(parsed.search);
     },
   );
 

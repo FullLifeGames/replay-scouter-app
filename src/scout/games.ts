@@ -60,7 +60,9 @@ export const remainingOf = (side: GameSide): number | null => {
     return null;
   }
   const sideIndex = side.game.sides[0] === side ? 0 : 1;
-  const fainted = details.faints.filter((faint) => faint.side === sideIndex).length;
+  const fainted = details.faints.filter(
+    (faint) => faint.side === sideIndex,
+  ).length;
   return Math.max(0, team.pokemon.length - fainted);
 };
 
@@ -296,7 +298,10 @@ export const teamsOf = (games: ScoutedGame[]): ScoutTeam[] => {
 
 /** The species of the most-used Team without full set-merging, for Recent Search cards. */
 export const topTeamPokemonOf = (games: ScoutedGame[]): string[] => {
-  const counts = new Map<string, { count: number; latest: number; sample: ScoutedGame }>();
+  const counts = new Map<
+    string,
+    { count: number; latest: number; sample: ScoutedGame }
+  >();
   for (const scouted of games) {
     if (scouted.mine.team === null) {
       continue;
@@ -316,7 +321,8 @@ export const topTeamPokemonOf = (games: ScoutedGame[]): string[] => {
       });
     }
   }
-  let best: { count: number; latest: number; sample: ScoutedGame } | null = null;
+  let best: { count: number; latest: number; sample: ScoutedGame } | null =
+    null;
   for (const entry of counts.values()) {
     if (
       best === null ||

@@ -5,9 +5,12 @@
       <h3 style="font-size: 18px">{{ name }}</h3>
     </div>
     <div class="tt-small tt-muted">
-      On {{ formatCount(detail.use) }} Teams ({{ percent(detail.use, total) }})<template
-        v-if="!hideWinRate"
-      >, won {{ percent(detail.wins, detail.decided) }} of their Games</template>.
+      On {{ formatCount(detail.use) }} Teams ({{
+        percent(detail.use, total)
+      }})<template v-if="!hideWinRate"
+        >, won {{ percent(detail.wins, detail.decided) }} of their
+        Games</template
+      >.
     </div>
     <div v-if="timeline.months.length > 1" style="max-width: 420px">
       <div class="tt-label">Usage per month</div>
@@ -109,7 +112,9 @@ const properties = withDefaults(
 
 const scouting = inject(scoutingKey, false);
 const statsContext = inject(statsContextKey, null);
-const unit = computed(() => statsContext?.unit ?? (scouting ? "Games" : "Matches"));
+const unit = computed(
+  () => statsContext?.unit ?? (scouting ? "Games" : "Matches"),
+);
 const hideWinRate = computed(() => statsContext?.hideWinRate ?? false);
 
 const emit = defineEmits<{

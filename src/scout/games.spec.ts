@@ -211,10 +211,10 @@ describe("the profile", () => {
   });
 
   it("does not double-count wins and losses on head-to-head mirrors between two searched players", () => {
-    const mirror = scoutedGames(readFixture("gen9ou-2661677128", "m", 40 * day), [
-      "Histriman",
-      "hylyght",
-    ]);
+    const mirror = scoutedGames(
+      readFixture("gen9ou-2661677128", "m", 40 * day),
+      ["Histriman", "hylyght"],
+    );
     expect(mirror).toHaveLength(2);
     expect(summaryOf(mirror)).toMatchObject({ games: 1, won: 0, lost: 0 });
     expect(monthsOf(mirror)).toEqual([
