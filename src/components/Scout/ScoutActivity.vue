@@ -13,7 +13,7 @@
         </button>
       </div>
     </div>
-    <div class="sv-aplot">
+    <div ref="plot" class="sv-aplot">
       <svg
         v-if="visible.length > 0"
         :width="width"
@@ -172,12 +172,19 @@ const selectedIndex = computed(() =>
 const box = ref<HTMLElement | null>(null);
 const { width: boxWidth } = useElementSize(box);
 
-const height = 144;
+// as tall as the card leaves room for (beside a taller card in the row), within these bounds
+const plot = ref<HTMLElement | null>(null);
+const { height: plotBoxHeight } = useElementSize(plot);
+const minHeight = 144;
+const maxHeight = 300;
+const height = computed(() =>
+  Math.min(maxHeight, Math.max(minHeight, Math.round(plotBoxHeight.value))),
+);
 const top = 16;
 const bottom = 20;
 const left = 30;
 const right = 4;
-const plotHeight = height - top - bottom;
+const plotHeight = computed(() => height.value - top - bottom);
 
 const width = computed(() => Math.max(200, Math.round(boxWidth.value)));
 const band = computed(
@@ -209,7 +216,7 @@ const ticks = computed(() => {
 });
 const scaleTop = computed(() => ticks.value.at(-1)!);
 const y = (value: number) =>
-  top + plotHeight - (value / scaleTop.value) * plotHeight;
+  top + plotHeight.value - (value / scaleTop.value) * plotHeight.value;
 
 /** A column with a rounded top, square at the baseline, as wide as fits with a gap, at most 26px. */
 const barPath = (index: number, games: number) => {
@@ -218,7 +225,7 @@ const barPath = (index: number, games: number) => {
   }
   const barWidth = Math.min(26, Math.max(1.5, band.value - 2));
   const x = left + index * band.value + (band.value - barWidth) / 2;
-  const base = top + plotHeight;
+  const base = top + plotHeight.value;
   const tip = y(games);
   const radius = Math.min(4, barWidth / 2, base - tip);
   return [

@@ -126,31 +126,4 @@ describe("the downloader", () => {
     releases.shift()!();
     await first;
   });
-
-  it("honours Retry-After headers on 429 responses", async () => {
-    const waits: number[] = [];
-    let now = 1000;
-    const answers = [
-      {
-        status: 429,
-        ok: false,
-        headers: {
-          get: (name: string) => (name === "retry-after" ? "3" : null),
-        },
-        json: async () => null,
-      },
-      answer(200, { id: "ok" }),
-    ];
-    const downloader = createDownloader({
-      fetch: async () => answers.shift()!,
-      pause: 100,
-      now: () => now,
-      wait: async (ms) => {
-        waits.push(ms);
-        now += ms;
-      },
-    });
-    expect(await downloader.json("/x")).toEqual({ id: "ok" });
-    expect(waits).toEqual([3000]);
-  });
 });

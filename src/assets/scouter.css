@@ -119,8 +119,11 @@
 .sv-ptilestats { display: inline-flex; gap: 6px; font-size: 11px; color: var(--tt-muted); }
 
 /* Active: Games per month (stacked Won/Lost) */
-.sv-activity { position: relative; margin-top: 2px; }
-.sv-aplot { position: relative; padding-top: 30px; }
+.sv-activity { position: relative; margin-top: 2px; flex: 1; display: flex; flex-direction: column; }
+/* the plot takes the height the card has left; the chart sits on it, so its own height never holds the card open */
+.sv-aplot { position: relative; padding-top: 30px; flex: 1; min-height: 174px; }
+.sv-aplot > svg { position: absolute; top: 30px; left: 0; }
+.sv-pcard.sv-pfill { display: flex; flex-direction: column; }
 .sv-aspan { display: flex; justify-content: flex-end; margin-bottom: 6px; }
 .sv-activity svg { display: block; overflow: visible; outline-offset: 2px; }
 .sv-agrid line { stroke: var(--tt-line); stroke-width: 1; shape-rendering: crispEdges; }

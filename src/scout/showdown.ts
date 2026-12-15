@@ -72,9 +72,7 @@ export const replayIdsIn = (text: string): string[] => [
   ),
 ];
 
-export type FetchResponse = Pick<Response, "status" | "ok" | "json"> & {
-  headers?: Pick<Headers, "get">;
-};
+export type FetchResponse = Pick<Response, "status" | "ok" | "json">;
 
 export type Fetch = (
   url: string,
@@ -129,26 +127,6 @@ export const sleep = (milliseconds: number, signal?: AbortSignal) =>
 
 export const isAbort = (error: unknown) =>
   error instanceof DOMException && error.name === "AbortError";
-
-/** Parses an HTTP Retry-After header (seconds or HTTP-date) into milliseconds, or null. */
-const retryAfterMs = (
-  headers: Pick<Headers, "get"> | undefined,
-  now: number,
-): number | null => {
-  const raw = headers?.get("retry-after")?.trim();
-  if (!raw) {
-    return null;
-  }
-  const seconds = Number(raw);
-  if (Number.isFinite(seconds) && seconds >= 0) {
-    return Math.round(seconds * 1000);
-  }
-  const dateMs = Date.parse(raw);
-  if (Number.isFinite(dateMs)) {
-    return Math.max(0, dateMs - now);
-  }
-  return null;
-};
 
 export interface Downloader {
   /** The JSON at the link; null when the site has nothing there (404). */
@@ -271,10 +249,12 @@ export const createDownloader = ({
           currentLimit = 1;
           cleanStreak = 0;
         }
-        const baseDelay =
-          retryAfterMs(response.headers, now()) ??
-          pause * 2 ** Math.min(attempt - 1, 4);
-        const delay = Math.max(1, Math.round(baseDelay * jitterFactor()));
+        // no Retry-After: Showdown does not expose it to other sites (no Access-Control-Expose-Headers),
+        // so a browser cannot read it, and the wait is the backoff
+        const delay = Math.max(
+          1,
+          Math.round(pause * 2 ** Math.min(attempt - 1, 4) * jitterFactor()),
+        );
         pausedUntil = Math.max(pausedUntil, now() + delay);
         onPause?.(pausedUntil);
       }

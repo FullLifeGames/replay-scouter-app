@@ -45,7 +45,7 @@
 
     <!-- Activity & Top Pokémon -->
     <div class="sv-pgrid two">
-      <div class="tt-card sv-pcard">
+      <div class="tt-card sv-pcard sv-pfill">
         <div class="tt-line" style="justify-content: space-between">
           <div>
             <div class="tt-label">Activity: Games per month</div>
@@ -205,7 +205,7 @@
 
     <!-- Signature Teams (jumps straight to & expands that Team) & Recurring Cores -->
     <div class="sv-pgrid two">
-      <div class="tt-card sv-pcard">
+      <div class="tt-card sv-pcard sv-pfill">
         <div class="tt-label">Teams brought most</div>
         <div class="sv-topteams">
           <button

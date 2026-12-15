@@ -9,17 +9,13 @@
 
       <b-collapse id="nav-collapse" is-nav>
         <b-navbar-nav>
-          <router-link
-            v-slot="{ href, isExactActive }"
-            to="/replayScouter"
-            custom
-          >
-            <!-- the Classic view at /scouter is part of the same entry -->
+          <!-- to "/": the router opens the new Scouter there, or the Classic view for a visitor who chose it -->
+          <router-link v-slot="{ href, isExactActive }" to="/" custom>
             <b-nav-item
               :href="href"
               :active="
                 isExactActive ||
-                $route.path === '/' ||
+                $route.path === '/replayScouter' ||
                 $route.path === '/scouter'
               "
               >Replay Scouter</b-nav-item
