@@ -35,17 +35,9 @@
             :title="
               block.title === 'Teammates'
                 ? `Show the ${unit} with ${name} and ${row.key}`
-                : `Show the ${unit} with ${row.key} on ${name}`
+                : `Show the ${unit} with ${row.key} on ${name} · ${leaveOutKey}+click: the ${unit} without`
             "
-            @click="
-              emit(
-                'require',
-                block.conditions(row.key),
-                block.title === 'Teammates'
-                  ? `${name} + ${row.key}`
-                  : `${name} with ${row.key}`,
-              )
-            "
+            @click="pickBlock(block, row.key, $event)"
           >
             {{ row.key }}
           </button>
@@ -74,7 +66,7 @@
         </div>
       </div>
     </div>
-    <div>
+    <div class="tt-line">
       <button
         type="button"
         class="tt-btn primary"
@@ -89,12 +81,13 @@
       >
         Show its {{ unit }} →
       </button>
+      <span class="tt-muted tt-small tt-clickhint">{{ leaveOutHint }}</span>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { leaveOutKey, leavesOut } from "@/util/leaveOut";
+import { leaveOutHint, leaveOutKey, leavesOut, leftOut } from "@/util/leaveOut";
 import type { Condition } from "@/tournament/filter";
 import { formatCount, type GameSide } from "@/tournament/model";
 import {
@@ -187,6 +180,23 @@ const blocks = computed<
     ],
   },
 ]);
+
+const pickBlock = (
+  block: { title: string; conditions?: (key: string) => Condition[] },
+  key: string,
+  event: MouseEvent,
+) => {
+  if (!block.conditions) {
+    return;
+  }
+  const base = block.conditions(key);
+  const conditions = (leavesOut(event) ? leftOut(base) : null) ?? base;
+  const about =
+    block.title === "Teammates"
+      ? `${properties.name} + ${key}`
+      : `${properties.name} with ${key}`;
+  emit("require", conditions, about);
+};
 
 /** The Pokémon met often enough to say something, best win rate first. */
 const matchups = computed(() =>

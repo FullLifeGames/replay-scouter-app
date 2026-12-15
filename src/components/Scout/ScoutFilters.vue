@@ -17,9 +17,11 @@
       <div class="tt-field">
         <div class="tt-line" style="justify-content: space-between">
           <span class="tt-label">Formats in the results</span>
-          <span v-if="formatRows.length > 0" class="tt-muted tt-small">{{
-            leaveOutHint
-          }}</span>
+          <span
+            v-if="formatRows.length > 0"
+            class="tt-muted tt-small tt-clickhint"
+            >{{ leaveOutHint }}</span
+          >
         </div>
         <div
           v-if="formatRows.length === 0 && scout.loading.value"
@@ -37,7 +39,13 @@
               on: refine.formats.includes(row.id),
               neg: refine.formats.includes(`-${row.id}`),
             }"
-            :aria-pressed="refine.formats.includes(row.id)"
+            :aria-pressed="
+              refine.formats.includes(row.id)
+                ? 'true'
+                : refine.formats.includes(`-${row.id}`)
+                  ? 'mixed'
+                  : 'false'
+            "
             :title="`${scout.formatName(row.id)} · ${leaveOutKey}+click: the Games without`"
             @click="
               scout.refine({
@@ -327,25 +335,38 @@ const hasBothSources = computed(() => {
 const opponents = computed(() => opponentsOf(properties.scout.loaded.value));
 
 const opponentOptions = (text: string): Suggestion[] => {
-  const wanted = toId(text);
+  const trimmed = text.trim();
+  const wanted = toId(trimmed);
   const chosen = new Set(
     refine.value.opponents.map((entry) => toId(entry.replace(/^-/, ""))),
   );
-  return opponents.value
+  const matched = opponents.value
     .filter(
       (row) =>
         !chosen.has(toId(row.key)) &&
         (wanted === "" || toId(row.key).includes(wanted)),
     )
     .slice(0, 20)
-    .map((row) => ({
+    .map(
+      (row): Suggestion => ({
+        kind: "player",
+        value: row.key,
+        label: row.key,
+        detail:
+          row.decided > 0 ? `${row.won}–${row.decided - row.won}` : undefined,
+        count: row.games,
+      }),
+    );
+  const hasExact = matched.some((entry) => toId(entry.value) === wanted);
+  if (wanted !== "" && !chosen.has(wanted) && !hasExact) {
+    matched.push({
       kind: "player",
-      value: row.key,
-      label: row.key,
-      detail:
-        row.decided > 0 ? `${row.won}–${row.decided - row.won}` : undefined,
-      count: row.games,
-    }));
+      value: trimmed,
+      label: `Any opponent matching "${trimmed}"`,
+      detail: "partial name",
+    });
+  }
+  return matched;
 };
 
 const playerActive = (name: string) =>

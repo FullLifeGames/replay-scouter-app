@@ -289,19 +289,6 @@
           stats.</span
         >
       </RouterLink>
-      <a
-        :href="classicHref"
-        class="tt-card sv-explorecard"
-        @click.prevent="toClassic"
-      >
-        <div class="sv-explorehead">
-          <b>Classic View</b>
-          <span class="sv-arrow" aria-hidden="true">→</span>
-        </div>
-        <span class="tt-muted tt-small"
-          >Prefer the original Replay Scouter layout? Switch back anytime.</span
-        >
-      </a>
     </nav>
   </div>
 </template>
@@ -513,7 +500,6 @@ const ago = (at: number) => {
   return days === 1 ? "yesterday" : `${days} days ago`;
 };
 
-const classicHref = computed(() => router.resolve({ path: "/scouter" }).href);
 const toClassic = () => {
   rememberViewChoice("classic");
   void router.push({ path: "/scouter" });

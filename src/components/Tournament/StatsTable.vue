@@ -49,8 +49,11 @@
       {{ formatCount(table.total) }} Teams of the current search; a Team counts
       once per Game.<template v-if="definition?.details">
         Only Games whose replays were read for their details count.</template
-      ><template v-if="table.rows.length > 0 && canLeaveOut(table.rows[0].key)">
-        A click on a row shows its {{ unit }}, {{ leaveOutHint }}.</template
+      ><template v-if="table.rows.length > 0">
+        A click on a row shows its {{ unit
+        }}<span v-if="anyCanLeaveOut" class="tt-clickhint"
+          >, {{ leaveOutHint }}</span
+        >.</template
       ></span
     >
 
@@ -300,6 +303,9 @@ const canLeaveOut = (key: string) => {
   const { conditions, against } = conditionsOf(key);
   return leftOut(conditions, against) !== null;
 };
+const anyCanLeaveOut = computed(() =>
+  table.value.rows.some((row) => canLeaveOut(row.key)),
+);
 
 const pick = (key: string, event?: MouseEvent) => {
   const { conditions, against } = conditionsOf(key);

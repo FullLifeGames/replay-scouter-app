@@ -95,11 +95,7 @@
 
           <div v-if="scout.failure.value" class="tt-note error" role="alert">
             Showdown could not be read: {{ scout.failure.value }}.
-            <button
-              type="button"
-              class="tt-btn link"
-              @click="scout.loadOlder()"
-            >
+            <button type="button" class="tt-btn link" @click="scout.retry()">
               Try again
             </button>
           </div>

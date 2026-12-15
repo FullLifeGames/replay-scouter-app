@@ -364,6 +364,60 @@ describe("the Replay Scouter page", () => {
     expect(router.currentRoute.value.query).toEqual({ local: "1" });
     expect(wrapper.find(".sv-start").exists()).toBe(false);
     expect(textOf(wrapper.get(".sv-querybar"))).toContain("1 Game");
+
+    // Going from an offline session to an online search, then Back, still restores the offline session
+    await router.push({
+      path: "/replayScouter",
+      query: { name: "Histriman" },
+    });
+    await settle();
+    expect(textOf(wrapper.get(".sv-querybar"))).toContain("2 Games");
+
+    router.back();
+    await settle();
+    expect(router.currentRoute.value.query).toEqual({ local: "1" });
+    expect(wrapper.find(".sv-start").exists()).toBe(false);
+    expect(textOf(wrapper.get(".sv-querybar"))).toContain("1 Game");
+  });
+
+  it("prefers the longer log on duplicate battles and reports skipped unreadable files", async () => {
+    await open("/replayScouter");
+    const fullLog = logs["gen9ou-2661677128"].log;
+    const partialLog = fullLog.split("\n").slice(0, 25).join("\n");
+    await upload(
+      { name: "partial.log", content: partialLog },
+      { name: "full.log", content: fullLog },
+      { name: "not-a-replay.txt", content: "hello world" },
+    );
+    expect(textOf(wrapper.get(".sv-querybar"))).toContain("1 Game");
+    expect(textOf(wrapper.get(".tt-toast"))).toContain(
+      "Skipped 1 unreadable file",
+    );
+    await tab("Games");
+    await settle();
+    // Full log won over the truncated 25-line log (has the 6 turns from the finished battle)
+    expect(textOf(wrapper.get(".tt-match"))).toContain("6 turns");
+  });
+
+  it("allows partial opponent names in the Opponent filter", async () => {
+    await open("/replayScouter?name=Histriman&tab=games");
+    const input = wrapper.get("#sv-opponent");
+    await input.trigger("focus");
+    await input.setValue("-FLG");
+    await input.trigger("keydown", { key: "Enter" });
+    await settle();
+    expect(router.currentRoute.value.query.opp).toBe("-FLG");
+    expect(textOf(wrapper.get(".tt-activebar .tt-chip.neg"))).toContain("FLG");
+  });
+
+  it("ranks newer-generation VGC formats ahead of older ones in the search box", async () => {
+    await open("/replayScouter");
+    const input = wrapper.get("#sv-start-search");
+    await input.setValue("VGC");
+    const options = wrapper
+      .findAll(".tt-sugg [role='option']")
+      .map((option) => textOf(option));
+    expect(options.some((label) => label.includes("[Gen 9] VGC"))).toBe(true);
   });
 
   it("says why an offline link opened again shows no Games", async () => {
@@ -509,6 +563,48 @@ describe("the Replay Scouter page", () => {
       .trigger("click");
     await settle();
     expect(router.currentRoute.value.query.pages).toBe("2");
+    expect(wrapper.findAll(".tt-match")).toHaveLength(2);
+  });
+
+  it("keeps reading when the URL deepens pages while page 1 is still loading", async () => {
+    paging.size = 1;
+    let release!: () => void;
+    let held = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        if (!held && url.includes("search.json")) {
+          held = true;
+          return new Promise((resolve) => {
+            release = () => resolve(answer(url));
+          });
+        }
+        return answer(url);
+      }),
+    );
+    router = createRouter({ history: createMemoryHistory(), routes });
+    await router.push("/replayScouter?name=Histriman&tab=games");
+    await router.isReady();
+    wrapper = mount(ScouterPage, {
+      attachTo: document.body,
+      global: {
+        plugins: [router],
+        config: {
+          globalProperties: {
+            emitter: mitt(),
+          } as unknown as ComponentCustomProperties,
+        },
+      },
+    });
+    await flushPromises();
+    // Deepen to pages=2 before page 1 resolves
+    await router.push({
+      path: "/replayScouter",
+      query: { name: "Histriman", tab: "games", pages: "2" },
+    });
+    await flushPromises();
+    release();
+    await settle();
     expect(wrapper.findAll(".tt-match")).toHaveLength(2);
   });
 

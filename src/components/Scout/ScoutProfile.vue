@@ -86,7 +86,9 @@
           <div class="tt-line" style="justify-content: space-between">
             <div class="tt-label">Brings most</div>
             <span class="tt-muted tt-small"
-              >share · win % · click filters, {{ leaveOutHint }}</span
+              >share · win % · click filters<span class="tt-clickhint"
+                >, {{ leaveOutHint }}</span
+              ></span
             >
           </div>
           <div class="sv-ptiles">
@@ -116,7 +118,9 @@
         <div class="tt-card sv-pcard">
           <div class="sv-plabel">
             <div class="tt-label">Formats</div>
-            <span class="tt-muted tt-small">{{ leaveOutHint }}</span>
+            <span class="tt-muted tt-small tt-clickhint">{{
+              leaveOutHint
+            }}</span>
           </div>
           <div>
             <button
@@ -150,7 +154,7 @@
             <div class="tt-label">Leads</div>
             <span
               v-if="tera || leads.some((row) => !row.key.includes(' + '))"
-              class="tt-muted tt-small"
+              class="tt-muted tt-small tt-clickhint"
               >{{ leaveOutHint }}</span
             >
           </div>
@@ -208,7 +212,9 @@
         <div class="tt-card sv-pcard">
           <div class="sv-plabel">
             <div class="tt-label">Plays most against</div>
-            <span class="tt-muted tt-small">{{ leaveOutHint }}</span>
+            <span class="tt-muted tt-small tt-clickhint">{{
+              leaveOutHint
+            }}</span>
           </div>
           <div class="tt-kv">
             <div v-for="row in rivals.slice(0, 8)" :key="row.key">

@@ -64,6 +64,9 @@
 .tt a { color: var(--tt-accent); }
 .tt-muted { color: var(--tt-muted); }
 .tt-small { font-size: 12px; }
+@media (hover: none) {
+  .tt-clickhint { display: none; }
+}
 .tt-label { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--tt-muted); font-weight: 600; }
 .tt-stack { display: grid; gap: 12px; }
 .tt-stack > * { min-width: 0; }

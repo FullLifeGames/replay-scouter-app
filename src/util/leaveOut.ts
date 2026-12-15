@@ -6,7 +6,8 @@ export const leavesOut = (event?: MouseEvent) =>
 
 export const leaveOutKey =
   typeof navigator !== "undefined" &&
-  /Mac|iPhone|iPad/.test(navigator.userAgent)
+  /Mac/.test(navigator.userAgent) &&
+  !/iPhone|iPad|iPod/.test(navigator.userAgent)
     ? "⌘"
     : "Ctrl";
 

@@ -231,6 +231,18 @@ describe("the Tournament Teams page", () => {
     expect(router.currentRoute.value.query.tab).toBeUndefined();
   });
 
+  it("supports Ctrl+click leave-out on single-condition rows inside PokemonFocus and keeps click hint on Combos", async () => {
+    await open("/tournamentTeams?f=gen9ou&tab=stats&st=overview");
+    const itemButton = wrapper.get(".tt-focus .tt-kv button.tt-rowname");
+    await itemButton.trigger("click", { ctrlKey: true });
+    await flushPromises();
+    expect(router.currentRoute.value.query.has).toMatch(/^-(?:item|move):/);
+
+    await open("/tournamentTeams?f=gen9ou&tab=stats&st=combos");
+    expect(wrapper.text()).toContain("A click on a row shows its Matches.");
+    expect(wrapper.text()).not.toContain("Ctrl+click leaves out");
+  });
+
   it("shows a usage table in the Classic text format", async () => {
     await open("/tournamentTeams?f=gen9ou&tab=stats&st=pokemon");
     expect(wrapper.findAll("table.tt-st tbody tr").length).toBeGreaterThan(0);

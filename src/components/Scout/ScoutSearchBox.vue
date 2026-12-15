@@ -178,38 +178,48 @@ interface Pick {
   detail?: string;
 }
 
+const generationOf = (id: string) => Number(/^gen(\d+)/.exec(id)?.[1] ?? 0);
+
+const matchRank = (id: string, name: string, wanted: string) => {
+  const keys = formatSearchIds(id, name);
+  if (keys.includes(wanted)) {
+    return 3;
+  }
+  if (keys.some((key) => key.startsWith(wanted))) {
+    return 2;
+  }
+  return keys.some((key) => key.includes(wanted)) ? 1 : 0;
+};
+
 const suggestions = computed<Pick[]>(() => {
   const typed = text.value.trim();
   const wanted = toId(typed);
   if (wanted === "") {
     return [];
   }
-  const found = formats
-    .filter(
-      (format) =>
-        !draft.value.formats.includes(format.id) &&
-        formatSearchIds(format.id, format.name).some((id) =>
-          id.includes(wanted),
-        ),
-    )
+  const scored = formats
+    .filter((format) => !draft.value.formats.includes(format.id))
+    .map((format) => ({
+      format,
+      rank: matchRank(format.id, format.name, wanted),
+    }))
+    .filter((entry) => entry.rank > 0)
     .sort(
       (a, b) =>
-        Number(b.id.startsWith(wanted)) - Number(a.id.startsWith(wanted)) ||
-        a.id.length - b.id.length,
-    )
-    .slice(0, 6)
-    .map(
-      (format): Pick => ({
-        kind: "Format",
-        value: format.id,
-        label: format.name,
-        detail: format.id,
-      }),
+        b.rank - a.rank ||
+        generationOf(b.format.id) - generationOf(a.format.id) ||
+        a.format.id.length - b.format.id.length,
     );
-  // a Format's id or short name typed in full ("gen5ou", "BW OU") is meant as the Format
-  const exact = found.some((format) =>
-    formatSearchIds(format.value, format.label).includes(wanted),
+  const found = scored.slice(0, 6).map(
+    ({ format }): Pick => ({
+      kind: "Format",
+      value: format.id,
+      label: format.name,
+      detail: format.id,
+    }),
   );
+  // a Format's id or short name typed in full ("gen5ou", "BW OU") is meant as the Format
+  const exact = scored[0]?.rank === 3;
   const player: Pick = {
     kind: "Player",
     value: typed,

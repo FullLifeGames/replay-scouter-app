@@ -441,8 +441,8 @@ export const useScout = (options: ScoutOptions = {}) => {
   /** Adaptive flush cadence: snappy for first 60 games, calmer during large "Load all" runs. */
   const flushDelay = () => (loaded.value.length < 60 ? 100 : 350);
 
-  /** Reads the pages of the search up to `depth`, or every page with "all". */
-  const read = async (depth: Depth) => {
+  /** Reads the pages of the search up to `state.depth`, or every page with "all". */
+  const read = async () => {
     const current = scouting;
     const search = running;
     if (!current || !search || loading.value) {
@@ -487,7 +487,7 @@ export const useScout = (options: ScoutOptions = {}) => {
         placeFormats();
         more.value = current.more();
       } while (
-        (depth === "all" || pagesRead < depth) &&
+        (state.value.depth === "all" || pagesRead < state.value.depth) &&
         more.value &&
         !signal.aborted
       );
@@ -551,7 +551,7 @@ export const useScout = (options: ScoutOptions = {}) => {
       ? createScouting(search, downloader, store, parseLog)
       : null;
     if (search) {
-      void read(state.value.depth);
+      void read();
     }
   };
 
@@ -561,15 +561,24 @@ export const useScout = (options: ScoutOptions = {}) => {
     if (fileArray.length === 0) {
       return;
     }
-    const parsedBatch: ScoutedGame[] = [];
-    const ids: string[] = [];
-    const names = draft.value.names;
+    const candidates: ReplayFile[] = [];
+    let skipped = 0;
     for (const file of fileArray) {
       const text = await file.text();
       const extracted = extractLocalReplay(file.name, text);
-      if (!extracted) {
-        continue;
+      if (extracted) {
+        candidates.push(extracted);
+      } else {
+        skipped += 1;
       }
+    }
+    // Prefer the longest log when two dropped files capture the same battle (e.g. mid-game vs finished)
+    candidates.sort((a, b) => b.log.length - a.log.length);
+
+    const parsedBatch: ScoutedGame[] = [];
+    const ids: string[] = [];
+    const names = draft.value.names;
+    for (const extracted of candidates) {
       // the same battle in two files counts once; two battles in files of the same name, twice
       const battle = battleKey(extracted.log);
       if (knownBattles.has(battle)) {
@@ -588,7 +597,7 @@ export const useScout = (options: ScoutOptions = {}) => {
         ids.push(replay.id);
         parsedBatch.push(...scoutedGames(replay, names, true));
       } catch {
-        // Ignore unparseable local files
+        skipped += 1;
       }
     }
     if (parsedBatch.length === 0) {
@@ -610,6 +619,12 @@ export const useScout = (options: ScoutOptions = {}) => {
     appendBatch(parsedBatch);
     placeFormats();
     failure.value = null;
+    if (skipped > 0) {
+      showToast({
+        text: `Skipped ${skipped} unreadable ${skipped === 1 ? "file" : "files"}`,
+        undo: cloneState(state.value),
+      });
+    }
   };
 
   /** Scout: the search box becomes the search. */
@@ -657,10 +672,11 @@ export const useScout = (options: ScoutOptions = {}) => {
       return;
     }
     update({ depth });
-    void read(depth);
+    void read();
   };
   const loadOlder = () => loadDeeper(pagesRead + 1);
   const loadAll = () => loadDeeper("all");
+  const retry = () => void read();
   const stop = () => {
     if (controller) {
       stopped = true;
@@ -695,10 +711,13 @@ export const useScout = (options: ScoutOptions = {}) => {
     () => route.query,
     (query: LocationQuery) => {
       const parsed = parseScoutState(query);
-      // Back to the offline session left last
-      if (!running && isOfflineLink(query) && leftOffline) {
+      const ownFiles =
+        running?.replays.some((id) => isLocalReplay(id)) ?? false;
+      // Back to the offline session left last (from either the start page or an online search)
+      if (!ownFiles && isOfflineLink(query) && leftOffline) {
         const back = leftOffline;
         leftOffline = null;
+        start(null);
         running = back.search;
         scouting = null;
         localMode.value = true;
@@ -710,14 +729,16 @@ export const useScout = (options: ScoutOptions = {}) => {
         }
         appendBatch(back.games);
         state.value = { ...parsed, search: clone(back.search) };
+        draft.value = {
+          ...clone(back.search),
+          replays: back.search.replays.filter((id) => !isLocalReplay(id)),
+        };
         return;
       }
       if (sameQuery(toScoutQuery(parsed), toScoutQuery(state.value))) {
         return;
       }
       // a link cannot hold the replays of the visitor's own files, only that there were some
-      const ownFiles =
-        running?.replays.some((id) => isLocalReplay(id)) ?? false;
       const sameSession = ownFiles
         ? isOfflineLink(query)
         : sameSearch(parsed.search, linkableSearch(running));
@@ -733,7 +754,7 @@ export const useScout = (options: ScoutOptions = {}) => {
         if (depth !== parsed.depth) {
           writeUrl(false);
         } else if (depth !== reading) {
-          void read(depth);
+          void read();
         }
         return;
       }
@@ -999,6 +1020,7 @@ export const useScout = (options: ScoutOptions = {}) => {
     reset,
     loadOlder,
     loadAll,
+    retry,
     stop,
     loading,
     progress,
