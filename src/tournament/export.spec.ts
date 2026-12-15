@@ -43,7 +43,7 @@ const unranked = (text: string) =>
 
 describe("statistics as text", () => {
   const kind = tableKinds.find((entry) => entry.id === "pokemon")!;
-  const table = () => tally(sides(), (team) => kind.keysOf(team));
+  const table = () => tally(sides(), (team, side) => kind.keysOf(team, side));
   it("writes the Classic view's table", () => {
     const text = usageText(table(), "Pokemon");
     expect(text.split("\n").slice(0, 4)).toEqual([
@@ -61,7 +61,7 @@ describe("statistics as text", () => {
   it("widens the table for long entries and labels", () => {
     const moves = tableKinds.find((entry) => entry.id === "moves-by-pokemon")!;
     const text = usageText(
-      tally(sides(), (team) => moves.keysOf(team)),
+      tally(sides(), (team, side) => moves.keysOf(team, side)),
       moves.label,
     );
     const lines = text.split("\n");

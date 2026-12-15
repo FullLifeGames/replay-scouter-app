@@ -23,8 +23,10 @@ export type SortKey =
   | "player"
   | "games"
   | "rating"
-  | "views";
-export type TeamsAs = "list" | "table" | "text" | "json";
+  | "views"
+  | "turns"
+  | "winrate";
+export type TeamsAs = "list" | "text" | "json";
 
 export interface Filter {
   /**
@@ -70,6 +72,8 @@ export const sortKeys: { key: SortKey; label: string; usual: string }[] = [
   { key: "games", label: "Number of Games", usual: "most first" },
   { key: "rating", label: "Rating", usual: "highest first" },
   { key: "views", label: "Views", usual: "most first" },
+  { key: "turns", label: "Turns", usual: "longest first" },
+  { key: "winrate", label: "Win %", usual: "highest first" },
 ];
 
 export const kindLabels: Record<TokenKind, string> = {
@@ -83,7 +87,8 @@ export const kindLabels: Record<TokenKind, string> = {
 
 const kinds = Object.keys(kindLabels) as TokenKind[];
 const tabs = new Set<Tab>(["matches", "teams", "stats", "tournaments"]);
-const teamsAsValues = new Set<TeamsAs>(["list", "table", "text", "json"]);
+// an old link's "table" opens the list
+const teamsAsValues = new Set<TeamsAs>(["list", "text", "json"]);
 
 export const emptyFilter = (): Filter => ({
   formats: [],
@@ -160,13 +165,14 @@ export const parseCondition = (text: string): Condition | null => {
   return on ? { kind, name: rest, on, exclude } : { kind, name: rest, exclude };
 };
 
-const conditionsText = (conditions: Conditions) =>
+/** Conditions for a URL: "Kingambit,move:Sucker Punch~Gholdengo". */
+export const conditionsText = (conditions: Conditions) =>
   conditions
     .filter((group) => group.length > 0)
     .map((group) => group.map((entry) => conditionText(entry)).join(","))
     .join("~");
 
-const parseConditions = (text: string): Conditions => {
+export const parseConditions = (text: string): Conditions => {
   const groups: Conditions = [];
   for (const part of text.split("~")) {
     const group: Condition[] = [];
@@ -401,8 +407,10 @@ export const countFilters = (filter: Filter) =>
  */
 export const replayIdOf = (text: string): string | null => {
   const trimmed = text.trim();
+  const shortLink = /psim\.us\/r\/([^\s#/?]+)/i.exec(trimmed);
   const link = /replay\.pokemonshowdown\.com\/([^\s#/?]+)/i.exec(trimmed);
-  const id = (link ? link[1] : trimmed).replace(/\.(json|log)$/i, "");
+  const raw = shortLink ? shortLink[1] : link ? link[1] : trimmed;
+  const id = raw.replace(/\.(json|log)$/i, "");
   return /^(?:[\da-z]+-){1,2}\d{4,}(?:-[\da-z]+pw)?$/i.test(id)
     ? id.toLowerCase()
     : null;

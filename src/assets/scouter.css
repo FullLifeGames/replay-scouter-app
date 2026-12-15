@@ -1,0 +1,166 @@
+/* The Replay Scouter page, on top of the Tournament Teams styles (tournament-teams.css). */
+.sv-search { display: flex; gap: 10px; align-items: stretch; }
+.sv-chipbox { flex: 1; border: 1px solid var(--tt-line); background: var(--tt-bg); border-radius: 8px; padding: 5px 6px; min-height: 42px; cursor: text; box-shadow: var(--tt-shadow); transition: border-color .15s ease, box-shadow .15s ease; }
+.sv-chipbox:focus-within { border-color: var(--tt-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tt-accent) 18%, transparent); }
+.sv-search.big .sv-chipbox { min-height: 54px; padding: 9px 12px; border-radius: 10px; }
+.sv-search.big .sv-input { font-size: 16px; }
+.sv-search.big .sv-scout { min-width: 118px; border-radius: 10px; font-size: 15px; }
+.sv-grow { flex: 1 1 180px; }
+.sv-input { border: 0; outline: 0; background: none; color: inherit; width: 100%; padding: 4px; }
+.sv-scout { min-width: 92px; font-weight: 600; }
+.sv-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 18px; }
+.sv-spin { width: 12px; height: 12px; border: 2px solid var(--tt-line); border-top-color: var(--tt-accent); border-radius: 50%; animation: sv-spin .8s linear infinite; }
+@keyframes sv-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .sv-spin { animation: none; } }
+.sv-dates { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; }
+.tt .sv-dates input.tt-text { width: auto; flex: 1 1 130px; min-width: 118px; }
+@media (max-width: 460px) {
+  .sv-dates { flex-wrap: wrap; }
+}
+
+/* Compact collapsible query header */
+.sv-querybar { padding: 10px 14px; margin-bottom: 14px; display: grid; gap: 10px; }
+.sv-querytop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
+.sv-queryid { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; min-width: 0; }
+.sv-queryactions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.sv-querylinks { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.sv-queryedit { padding-top: 10px; border-top: 1px solid var(--tt-line); }
+
+/* Compact one-line summary strip above Teams */
+.sv-summarystrip { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 7px 11px; margin-bottom: 10px; border-radius: 8px; border: 1px solid var(--tt-line); background: var(--tt-bg2); }
+
+/* Game card semantic win/loss styling */
+.sv-gamecard { overflow: hidden; }
+.sv-card-win { border-left: 4px solid var(--tt-win); }
+.sv-card-loss { border-left: 4px solid var(--tt-lose); }
+.sv-result { font-size: 14px; }
+.sv-resbadge { display: inline-flex; align-items: baseline; gap: 3px; padding: 2px 8px; border-radius: 6px; font-weight: 700; font-size: 13px; white-space: nowrap; }
+.sv-resbadge small { font-size: 11px; font-weight: 600; opacity: .88; }
+.sv-resbadge.won { background: var(--tt-win-soft); color: var(--tt-win); }
+.sv-resbadge.lost { background: var(--tt-lose-soft); color: var(--tt-lose); }
+.sv-resbadge.none { background: var(--tt-bg3); color: var(--tt-muted); }
+
+.sv-fgrid { display: grid; gap: 13px; }
+.sv-switchline { display: inline-flex; gap: 6px; align-items: center; }
+
+/* Spacious Start page */
+.sv-start { max-width: 1040px; margin: 28px auto 0; display: grid; gap: 22px; }
+.sv-hero { display: grid; justify-items: center; text-align: center; gap: 10px; padding: 8px 0 4px; }
+.sv-viewswitch { justify-self: end; display: inline-flex; align-items: center; gap: 8px; }
+.sv-hero h2 { font-size: clamp(26px, 3.2vw, 34px); font-weight: 700; letter-spacing: -.02em; }
+.sv-subtitle { max-width: 64ch; margin: 0; font-size: 14.5px; line-height: 1.55; }
+.sv-startbox { padding: 24px 26px; border-radius: 14px; display: grid; gap: 20px; box-shadow: 0 4px 18px rgb(24 25 79 / 6%); }
+[data-bs-theme="dark"] .sv-startbox { box-shadow: 0 6px 24px rgb(0 0 0 / 28%); }
+.sv-fmtpicker { display: grid; gap: 11px; padding-top: 16px; border-top: 1px solid var(--tt-line); }
+.sv-fmtchips .tt-chip.text { padding: 4px 12px; font-size: 13px; }
+.sv-datebar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding-top: 16px; border-top: 1px solid var(--tt-line); }
+
+.sv-sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.sv-sourcecard { padding: 18px 20px; border-radius: 12px; display: flex; flex-direction: column; gap: 10px; }
+.sv-sourcecard textarea { flex: 1; min-height: 92px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sv-sourcehead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
+.sv-dropzone { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; text-align: center; min-height: 92px; width: 100%; padding: 14px 16px; border: 1.5px dashed var(--tt-line); border-radius: 10px; background: var(--tt-bg2); color: var(--tt-fg); cursor: pointer; line-height: 1.4; transition: border-color .15s ease, background-color .15s ease; }
+.sv-dropzone code { padding: 0 2px; }
+.sv-dropicon { color: var(--tt-accent); opacity: .88; }
+.sv-droptitle { font-weight: 600; font-size: 13.5px; }
+.sv-dropzone:hover, .sv-dropzone.dragging { border-color: var(--tt-accent); background: var(--tt-accent-soft); }
+.sv-fileinput { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+.sv-recent { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.sv-recentcard { display: grid; gap: 8px; text-align: left; padding: 14px 16px; border-radius: 12px; color: inherit; cursor: pointer; transition: border-color .15s ease; }
+.sv-recentcard:hover { border-color: var(--tt-accent); }
+.sv-recenthead { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.sv-recenttitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sv-recentremove { color: var(--tt-muted); font-size: 16px; line-height: 1; padding: 0 3px; }
+.sv-recentremove:hover { color: var(--tt-lose); }
+
+.sv-explore { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.tt a.sv-explorecard { display: grid; gap: 6px; align-content: start; padding: 16px 18px; border-radius: 12px; color: var(--tt-fg); text-decoration: none; transition: border-color .15s ease, transform .15s ease; }
+.tt a.sv-explorecard:hover { border-color: var(--tt-accent); transform: translateY(-1px); color: var(--tt-fg); text-decoration: none; }
+.sv-explorehead { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14.5px; }
+.sv-arrow { color: var(--tt-accent); font-weight: 600; transition: transform .15s ease; }
+.tt a.sv-explorecard:hover .sv-arrow { transform: translateX(2px); }
+@media (prefers-reduced-motion: reduce) {
+  .tt a.sv-explorecard, .sv-arrow { transition: none; transform: none; }
+}
+
+@media (max-width: 760px) {
+  .sv-start { margin-top: 14px; gap: 16px; }
+  .sv-startbox { padding: 16px; gap: 16px; }
+  .sv-sources, .sv-explore { grid-template-columns: 1fr; }
+}
+
+/* Modular Bento Profile */
+.sv-profile { display: grid; gap: 12px; }
+.sv-pcard { padding: 14px 16px; display: grid; gap: 10px; align-content: start; }
+.sv-phead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; }
+.sv-phead h2 { font-size: 24px; }
+.sv-pkpis { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
+.sv-pkpis > div { display: grid; text-align: center; min-width: 64px; }
+.sv-pkpis b { font-size: 21px; }
+.sv-pkpis span { font-size: 11px; color: var(--tt-muted); text-transform: uppercase; letter-spacing: .04em; }
+.sv-kpibar { height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--tt-lose) 45%, transparent); overflow: hidden; margin-top: 3px; }
+.sv-kpibar > i { display: block; height: 100%; background: var(--tt-win); border-radius: 999px; }
+
+.sv-pgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.sv-pgrid.two { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.sv-fbar { display: grid; grid-template-columns: 96px 1fr auto; gap: 6px; align-items: center; width: 100%; border: 0; background: none; color: inherit; padding: 3px 5px; border-radius: 6px; font-size: 12.5px; text-align: left; }
+.sv-fbar .tt-bar { width: 100%; }
+.sv-fbar:hover, .sv-fbar.on { background: var(--tt-accent-soft); }
+.sv-fbar.neg { background: var(--tt-lose-soft); }
+.sv-fbar.neg > span:first-child { color: var(--tt-lose); text-decoration: line-through; }
+/* a card's label with the click hint on the right */
+.sv-plabel { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.sv-kvlink { display: inline-flex; align-items: center; gap: 4px; text-align: left; }
+.sv-minis { display: inline-flex; align-items: center; gap: 2px; margin-right: 2px; vertical-align: middle; }
+.sv-profile .tt-kv > div > span:last-child { white-space: nowrap; }
+
+/* Named Pokémon tiles */
+.sv-ptiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 6px; }
+.sv-ptile { display: grid; justify-items: center; gap: 2px; font-size: 11.5px; border: 1px solid var(--tt-line); border-radius: 8px; padding: 6px 5px; background: var(--tt-bg2); color: inherit; cursor: pointer; text-align: center; }
+.sv-ptile:hover { border-color: var(--tt-accent); }
+.sv-ptilename { font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sv-ptilestats { display: inline-flex; gap: 6px; font-size: 11px; color: var(--tt-muted); }
+
+/* Active: Games per month (stacked Won/Lost) */
+.sv-activity { position: relative; margin-top: 2px; flex: 1; display: flex; flex-direction: column; }
+/* the plot takes the height the card has left; the chart sits on it, so its own height never holds the card open */
+.sv-aplot { position: relative; padding-top: 30px; flex: 1; min-height: 174px; }
+.sv-aplot > svg { position: absolute; top: 30px; left: 0; }
+.sv-pcard.sv-pfill { display: flex; flex-direction: column; }
+.sv-aspan { display: flex; justify-content: flex-end; margin-bottom: 6px; }
+.sv-activity svg { display: block; overflow: visible; outline-offset: 2px; }
+.sv-agrid line { stroke: var(--tt-line); stroke-width: 1; shape-rendering: crispEdges; }
+.sv-agrid text, .sv-apeak { fill: var(--tt-muted); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.sv-apeak { fill: var(--tt-fg); font-weight: 600; }
+.sv-abar { fill: var(--tt-accent); }
+.sv-abar-win { fill: var(--tt-win); }
+.sv-abar-loss { fill: color-mix(in srgb, var(--tt-lose) 72%, transparent); }
+.sv-abar.on { opacity: .78; }
+.sv-aband { fill: color-mix(in srgb, var(--tt-accent) 13%, transparent); }
+.sv-aselected { fill: color-mix(in srgb, var(--tt-accent) 20%, transparent); stroke: var(--tt-accent); stroke-width: 1; }
+.sv-ahit { fill: transparent; }
+.sv-ahit.clickable { cursor: pointer; }
+.sv-legend { display: inline-flex; align-items: center; gap: 4px; }
+.sv-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; }
+.sv-legend i.win { background: var(--tt-win); }
+.sv-legend i.loss { background: color-mix(in srgb, var(--tt-lose) 72%, transparent); }
+.sv-atip { position: absolute; top: 0; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border: 1px solid var(--tt-line); border-radius: 6px; background: var(--tt-bg); box-shadow: 0 2px 8px rgb(0 0 0 / 16%); font-size: 12px; white-space: nowrap; pointer-events: none; z-index: 2; }
+.sv-atip b { font-size: 12.5px; }
+.sv-atip span { color: var(--tt-muted); }
+
+.sv-topteams { display: grid; gap: 8px; }
+.sv-topteam { display: grid; gap: 4px; text-align: left; border: 1px solid var(--tt-line); border-radius: 8px; padding: 8px 10px; background: var(--tt-bg2); color: inherit; }
+.sv-topteam:hover { border-color: var(--tt-accent); }
+
+.sv-who-right { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 4px; }
+@media (max-width: 720px) {
+  .sv-who-right { justify-content: flex-start; }
+  .sv-name-right { order: 1; }
+  .sv-sep-right { order: 2; }
+  .sv-lead-right { order: 3; }
+}
+@media (max-width: 600px) {
+  .sv-search { flex-wrap: wrap; }
+  .sv-scout { flex: 1 1 100%; }
+}

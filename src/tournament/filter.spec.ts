@@ -171,6 +171,10 @@ describe("the state in the URL", () => {
     expect(state.round).toBeNull();
   });
 
+  it("opens an old link to the Teams' table as the list", () => {
+    expect(parseState({ tab: "teams", as: "table" }).teamsAs).toBe("list");
+  });
+
   it("counts the filters that are set", () => {
     expect(countFilters(defaultState())).toBe(0);
     expect(
@@ -223,6 +227,9 @@ describe("replay links", () => {
     expect(
       replayIdOf("replay.pokemonshowdown.com/smogtours-gen7ou-848706.json?p2"),
     ).toBe("smogtours-gen7ou-848706");
+    expect(replayIdOf("https://psim.us/r/gen9ou-2301234567")).toBe(
+      "gen9ou-2301234567",
+    );
     expect(replayIdOf("gen9ou-2301234567-abc123pw")).toBe(
       "gen9ou-2301234567-abc123pw",
     );

@@ -7,6 +7,7 @@ import HomePage from "@/views/HomePage.vue";
 import TournamentsPage from "@/views/TournamentsPage.vue";
 import SmogonDump from "@/views/SmogonDump.vue";
 import type { EventType, Emitter } from "mitt";
+import { readViewChoice } from "@/scout/search";
 
 export const routes: RouteRecordRaw[] = [
   {
@@ -20,12 +21,8 @@ export const routes: RouteRecordRaw[] = [
   },
   {
     path: "/scouter",
-    name: "HomePage",
-    // NOTE: you can also apply meta information
-    // meta: {authRequired: false }
+    name: "ScouterClassic",
     component: HomePage,
-    // NOTE: you can also lazy-load the component
-    // component: () => import("@/views/About.vue")
   },
   {
     path: "/tournaments",
@@ -43,22 +40,24 @@ export const routes: RouteRecordRaw[] = [
     component: () => import("@/views/TournamentTeamsPage.vue"),
   },
   {
+    // The new Replay Scouter, default navbar entry; links to the Classic view at /scouter.
+    path: "/replayScouter",
+    name: "ReplayScouter",
+    component: () => import("@/views/ScouterPage.vue"),
+  },
+  {
     path: "/smogonDump",
     name: "SmogonDump",
-    // NOTE: you can also apply meta information
-    // meta: {authRequired: false }
     component: SmogonDump,
-    // NOTE: you can also lazy-load the component
-    // component: () => import("@/views/About.vue")
+  },
+  {
+    path: "/smogonDumpClassic",
+    name: "SmogonDumpClassic",
+    component: () => import("@/views/SmogonDumpClassicPage.vue"),
   },
   {
     path: "/:pathMatch(.*)*",
-    name: "HomePage",
-    // NOTE: you can also apply meta information
-    // meta: {authRequired: false }
-    component: HomePage,
-    // NOTE: you can also lazy-load the component
-    // component: () => import("@/views/About.vue")
+    redirect: "/",
   },
 ];
 
@@ -66,6 +65,16 @@ const createCustomRouter = (emitter: Emitter<Record<EventType, unknown>>) => {
   const router = createRouter({
     history: createWebHashHistory(),
     routes,
+  });
+
+  // The new Scouter is the default for / and /scouter (preserving query params) unless the visitor opted into Classic.
+  router.beforeEach((to) => {
+    if (
+      (to.path === "/" || to.path === "/scouter") &&
+      readViewChoice() === "new"
+    ) {
+      return { path: "/replayScouter", query: to.query };
+    }
   });
 
   router.beforeEach((to, from, next) => {

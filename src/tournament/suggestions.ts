@@ -11,6 +11,7 @@ import {
   type Condition,
 } from "./filter";
 import {
+  formatSearchIds,
   toId,
   type Directory,
   type PlayerEntry,
@@ -305,7 +306,11 @@ export const formatSuggestions = (
   const query = toId(text);
   const found: { entry: Suggestion; fit: number }[] = [];
   for (const format of directory?.formats ?? []) {
-    const fits = Math.max(fit(query, format.name), fit(query, format.id));
+    const fits = Math.max(
+      ...formatSearchIds(format.id, format.name).map((text) =>
+        fit(query, text),
+      ),
+    );
     if (fits > 0 && !chosen.includes(format.id)) {
       found.push({
         fit: fits,

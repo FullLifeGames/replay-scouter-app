@@ -1,21 +1,33 @@
 <template>
   <div>
     <b-navbar toggleable="lg" class="bg-primary" data-bs-theme="dark">
-      <router-link v-slot="{ href }" to="/" custom>
-        <b-navbar-brand :href="href">Showdown Companion</b-navbar-brand>
+      <!-- each link goes through the router (navigate): the browser's address alone would leave an
+           extra "/" in its history, which the router then forwards -->
+      <router-link v-slot="{ href, navigate }" to="/" custom>
+        <b-navbar-brand :href="href" @click="navigate"
+          >Showdown Companion</b-navbar-brand
+        >
       </router-link>
 
       <b-navbar-toggle target="nav-collapse"></b-navbar-toggle>
 
       <b-collapse id="nav-collapse" is-nav>
         <b-navbar-nav>
-          <router-link v-slot="{ href, isExactActive }" to="/scouter" custom>
-            <b-nav-item :href="href" :active="isExactActive"
+          <!-- to "/": the router opens the new Scouter there, or the Classic view for a visitor who chose it -->
+          <router-link v-slot="{ href, navigate, isExactActive }" to="/" custom>
+            <b-nav-item
+              :href="href"
+              :active="
+                isExactActive ||
+                $route.path === '/replayScouter' ||
+                $route.path === '/scouter'
+              "
+              @click="navigate"
               >Replay Scouter</b-nav-item
             >
           </router-link>
           <router-link
-            v-slot="{ href, isExactActive }"
+            v-slot="{ href, navigate, isExactActive }"
             to="/tournamentTeams"
             custom
           >
@@ -23,11 +35,19 @@
             <b-nav-item
               :href="href"
               :active="isExactActive || $route.path === '/tournaments'"
+              @click="navigate"
               >Tournament Teams</b-nav-item
             >
           </router-link>
-          <router-link v-slot="{ href, isExactActive }" to="/smogonDump" custom>
-            <b-nav-item :href="href" :active="isExactActive"
+          <router-link
+            v-slot="{ href, navigate, isExactActive }"
+            to="/smogonDump"
+            custom
+          >
+            <b-nav-item
+              :href="href"
+              :active="isExactActive || $route.path === '/smogonDumpClassic'"
+              @click="navigate"
               >Smogon Team Dump</b-nav-item
             >
           </router-link>
@@ -40,13 +60,19 @@
 
         <!-- Right aligned nav items -->
         <b-navbar-nav class="ms-auto">
-          <b-nav-item href="https://www.youtube.com/user/FullLifeGames"
+          <b-nav-item
+            href="https://www.youtube.com/user/FullLifeGames"
+            aria-label="YouTube"
             ><i-bi-youtube
           /></b-nav-item>
-          <b-nav-item href="https://twitter.com/fulllifegames"
+          <b-nav-item
+            href="https://twitter.com/fulllifegames"
+            aria-label="Twitter"
             ><i-bi-twitter
           /></b-nav-item>
-          <b-nav-item href="https://github.com/FullLifeGames/replay-scouter-app"
+          <b-nav-item
+            href="https://github.com/FullLifeGames/replay-scouter-app"
+            aria-label="GitHub"
             ><i-bi-github
           /></b-nav-item>
           <li class="nav-item">
@@ -63,15 +89,16 @@
               <a
                 class="nav-link"
                 href="javascript:;"
+                aria-label="Donate via PayPal"
                 onclick="parentNode.submit();"
               >
                 <i-bi-paypal />
               </a>
             </form>
           </li>
-          <b-nav-item-dropdown>
+          <b-nav-item-dropdown toggle-text="Toggle theme">
             <template #button-content>
-              <i-bi-circle-half class="toggle-theme" />
+              <i-bi-circle-half class="toggle-theme" aria-hidden="true" />
               <span class="d-lg-none ms-2">Toggle theme</span>
             </template>
             <b-dropdown-item-button
@@ -96,11 +123,13 @@
               <i-bi-check2 class="ms-auto d-none"
             /></b-dropdown-item-button>
           </b-nav-item-dropdown>
-          <b-nav-item href="https://fulllifegames.com"
+          <b-nav-item
+            href="https://fulllifegames.com"
+            aria-label="FullLifeGames website"
             ><img
               class="img-fluid img-profile rounded-circle mx-auto mb-2 navbarImage profileImage"
               src="https://fulllifegames.com/img/profile.jpg"
-              alt=""
+              alt="FullLifeGames"
           /></b-nav-item>
         </b-navbar-nav>
       </b-collapse>

@@ -1,7 +1,13 @@
 <template>
   <div class="tt-stack">
     <div class="tt-line" style="gap: 10px 16px">
-      <SortControl />
+      <SortControl
+        id="tt-matches-sort"
+        :keys="matchSortKeys"
+        :sort="state.sort"
+        :reversed="state.reversed"
+        @update="(sort, reversed) => view.update({ sort, reversed })"
+      />
       <div
         v-if="view.tournaments.value.length > 0"
         class="tt-seg"
@@ -89,8 +95,18 @@
 </template>
 
 <script setup lang="ts">
+import type { SortKey } from "@/tournament/filter";
 import type { Tournament } from "@/tournament/model";
 import { useTournamentView } from "@/tournament/useTournamentView";
+
+const matchSortKeys: SortKey[] = [
+  "date",
+  "format",
+  "player",
+  "games",
+  "rating",
+  "views",
+];
 
 const view = useTournamentView();
 const state = view.state;

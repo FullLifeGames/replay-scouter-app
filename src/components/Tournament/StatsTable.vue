@@ -38,7 +38,7 @@
         aria-label="Filter the rows"
       />
       <button v-if="asText" type="button" class="tt-btn" @click="copy(text)">
-        Copy text
+        {{ copied ? "Copied ✓" : "Copy text" }}
       </button>
       <button type="button" class="tt-btn" @click="downloadCsv">
         Download CSV
@@ -47,7 +47,14 @@
     <span class="tt-muted tt-small"
       >{{ formatCount(table.rows.length) }} rows over
       {{ formatCount(table.total) }} Teams of the current search; a Team counts
-      once per Game.</span
+      once per Game.<template v-if="definition?.details">
+        Only Games whose replays were read for their details count.</template
+      ><template v-if="table.rows.length > 0">
+        A click on a row shows its {{ unit
+        }}<span v-if="anyCanLeaveOut" class="tt-clickhint"
+          >, {{ leaveOutHint }}</span
+        >.</template
+      ></span
     >
 
     <template v-if="asText">
@@ -71,7 +78,7 @@
               <th>{{ label }}</th>
               <th>Usage</th>
               <th class="num">Teams</th>
-              <th class="num">Win %</th>
+              <th v-if="!hideWinRate" class="num">Win %</th>
               <th v-if="kind === 'pokemon'" />
             </tr>
           </thead>
@@ -94,8 +101,12 @@
                     <button
                       type="button"
                       class="tt-rowname"
-                      title="Show the Matches"
-                      @click="pick(row.key)"
+                      :title="
+                        canLeaveOut(row.key)
+                          ? `Show the ${unit} · ${leaveOutKey}+click: the ${unit} without`
+                          : `Show the ${unit}`
+                      "
+                      @click="pick(row.key, $event)"
                     >
                       {{ row.key }}
                     </button>
@@ -105,7 +116,7 @@
                   <span class="tt-bar"
                     ><i
                       :style="{
-                        width: `${share(row.use, table.rows[0].use) * 100}%`,
+                        width: `${share(row.use, table.total) * 100}%`,
                       }"
                   /></span>
                   <span class="tt-small tt-muted">
@@ -113,7 +124,7 @@
                   >
                 </td>
                 <td class="num">{{ formatCount(row.use) }}</td>
-                <td class="num">
+                <td v-if="!hideWinRate" class="num">
                   <span class="tt-wr" :class="rating(row)">{{
                     percent(row.wins, row.decided)
                   }}</span>
@@ -134,14 +145,15 @@
                 class="detail"
               >
                 <td />
-                <td colspan="5">
+                <td :colspan="hideWinRate ? 4 : 5">
                   <PokemonFocus
                     :name="row.key"
                     :sides="sides"
                     inline
                     style="padding: 8px 0"
                     @require="
-                      (conditions, about) => emit('require', conditions, about)
+                      (conditions, about, against) =>
+                        emit('require', conditions, about, against)
                     "
                   />
                 </td>
@@ -181,6 +193,9 @@ import {
   type Table,
 } from "@/tournament/statistics";
 
+import { leaveOutHint, leaveOutKey, leavesOut, leftOut } from "@/util/leaveOut";
+import { scoutingKey, statsContextKey } from "./scouting";
+
 const properties = defineProps<{
   sides: GameSide[];
   /** The id of one of the table kinds, or "combos". */
@@ -188,9 +203,16 @@ const properties = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  /** Asks for the Matches of Teams that meet the Conditions; `about` says what they describe. */
-  require: [conditions: Condition[], about: string];
+  /** Asks for the Games/Matches of Teams that meet the Conditions; `about` says what they describe. */
+  require: [conditions: Condition[], about: string, against?: Condition[]];
 }>();
+
+const scouting = inject(scoutingKey, false);
+const statsContext = inject(statsContextKey, null);
+const unit = computed(
+  () => statsContext?.unit ?? (scouting ? "Games" : "Matches"),
+);
+const hideWinRate = computed(() => statsContext?.hideWinRate ?? false);
 
 const textLimit = 2000;
 
@@ -215,9 +237,13 @@ const counted = computed<Table>(() => {
     return comboTable(properties.sides, size.value, leads.value);
   }
   const kind = definition.value;
-  return kind
-    ? tally(properties.sides, (team) => kind.keysOf(team))
-    : { total: 0, rows: [] };
+  if (!kind) {
+    return { total: 0, rows: [] };
+  }
+  const sides = kind.details
+    ? properties.sides.filter((side) => side.details)
+    : properties.sides;
+  return tally(sides, (team, side) => kind.keysOf(team, side));
 });
 const table = computed<Table>(() => {
   const wanted = toId(rowFilter.value);
@@ -262,16 +288,46 @@ const rating = (row: Row) => {
   return won <= 0.45 ? "bad" : "";
 };
 
-const pick = (key: string) => {
-  const conditions =
+const conditionsOf = (key: string) => ({
+  conditions:
     properties.kind === "combos"
       ? comboConditions(key)
-      : (definition.value?.conditions(key) ?? []);
-  emit("require", conditions, key);
+      : (definition.value?.conditions(key) ?? []),
+  against:
+    properties.kind === "combos"
+      ? undefined
+      : definition.value?.againstConditions?.(key),
+});
+
+const canLeaveOut = (key: string) => {
+  const { conditions, against } = conditionsOf(key);
+  return leftOut(conditions, against) !== null;
 };
+const anyCanLeaveOut = computed(() =>
+  table.value.rows.some((row) => canLeaveOut(row.key)),
+);
+
+const pick = (key: string, event?: MouseEvent) => {
+  const { conditions, against } = conditionsOf(key);
+  const left = leavesOut(event) ? leftOut(conditions, against) : null;
+  if (left) {
+    emit("require", left, key);
+  } else {
+    emit("require", conditions, key, against);
+  }
+};
+
+const copied = ref(false);
+let copyTimer: ReturnType<typeof setTimeout> | undefined;
+onBeforeUnmount(() => clearTimeout(copyTimer));
 
 const copy = (value: string) => {
   navigator.clipboard?.writeText(value).catch(() => {});
+  copied.value = true;
+  clearTimeout(copyTimer);
+  copyTimer = setTimeout(() => {
+    copied.value = false;
+  }, 1600);
 };
 
 const downloadCsv = () => {

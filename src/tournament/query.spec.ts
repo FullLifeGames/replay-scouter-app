@@ -1,6 +1,14 @@
 import { emptyFilter, type Condition, type Filter } from "./filter";
-import { parseText, search, sortMatches, sortTeams, teamsOf } from "./query";
-import { decoded, formatNames } from "./testData";
+import { createPool, decodeMatches } from "./model";
+import {
+  parseText,
+  search,
+  sortMatches,
+  sortTeams,
+  teamsOf,
+  teamUseKey,
+} from "./query";
+import { decoded, directory, formatNames, gen9ouFile } from "./testData";
 
 const has = (name: string, exclude = false): Condition => ({
   kind: "pokemon",
@@ -268,5 +276,25 @@ describe("order", () => {
     expect(sortTeams(teams, "games", true, formatNames)[0].sides).toHaveLength(
       1,
     );
+  });
+
+  it("gives each Team its own key, also the same Pokémon with other sets in one thread", () => {
+    // Bob brings Alice's two Pokémon in Week 1, Kingambit with another set
+    const file = structuredClone(gen9ouFile);
+    file.teams[1] = [
+      [0, -1, -1, -1, [3], 0],
+      [1, -1, -1, -1, [1], 1],
+    ];
+    const teams = teamsOf(
+      search(decodeMatches(file, directory, createPool()), emptyFilter()).sides,
+    );
+    const lookalikes = teams.filter(
+      (use) =>
+        use.team.pokemon.map((mon) => mon.name).join(",") ===
+          "Kingambit,Great Tusk" && use.sides[0].game.match.threadId === 100,
+    );
+    expect(lookalikes).toHaveLength(2);
+    const keys = teams.map((use) => teamUseKey(use));
+    expect(new Set(keys).size).toBe(teams.length);
   });
 });

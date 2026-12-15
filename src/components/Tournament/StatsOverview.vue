@@ -1,7 +1,7 @@
 <template>
   <div v-if="focused === null" class="tt-note">No Teams in this search.</div>
   <div v-else class="tt-stack" style="gap: 14px">
-    <div class="tt-kpis">
+    <div v-if="!hideKpis" class="tt-kpis">
       <div v-for="[name, value] in figures" :key="name" class="tt-card tt-kpi">
         <span class="tt-label">{{ name }}</span>
         <b>{{ value }}</b>
@@ -11,7 +11,7 @@
       <section class="tt-stack" style="gap: 10px; min-width: 0">
         <div class="tt-line" style="justify-content: space-between">
           <h3>Pokémon</h3>
-          <div class="tt-seg">
+          <div v-if="!hideWinRate" class="tt-seg">
             <button
               type="button"
               :class="{ on: order === 'usage' }"
@@ -43,12 +43,14 @@
             <span class="tt-bar"
               ><i
                 :style="{
-                  width: `${share(row.use, pokemon.rows[0].use) * 100}%`,
+                  width: `${share(row.use, pokemon.total) * 100}%`,
                 }"
             /></span>
             <span class="sub">
               <span>{{ percent(row.use, pokemon.total) }} of Teams</span>
-              <span>{{ percent(row.wins, row.decided) }} won</span>
+              <span v-if="!hideWinRate"
+                >{{ percent(row.wins, row.decided) }} won</span
+              >
             </span>
           </button>
         </div>
@@ -57,7 +59,10 @@
         <PokemonFocus
           :name="focused"
           :sides="sides"
-          @require="(conditions, about) => emit('require', conditions, about)"
+          @require="
+            (conditions, about, against) =>
+              emit('require', conditions, about, against)
+          "
         />
       </aside>
     </div>
@@ -68,11 +73,12 @@
 import type { Condition } from "@/tournament/filter";
 import { formatCount, yearOfDay, type GameSide } from "@/tournament/model";
 import { coverage, share, tableKinds, tally } from "@/tournament/statistics";
+import { scoutingKey, statsContextKey } from "./scouting";
 
 const properties = defineProps<{ sides: GameSide[] }>();
 
 const emit = defineEmits<{
-  require: [conditions: Condition[], about: string];
+  require: [conditions: Condition[], about: string, against?: Condition[]];
 }>();
 
 const leastForWins = 10;
@@ -83,7 +89,7 @@ const chosen = ref<string | null>(null);
 
 const pokemonKind = tableKinds.find((entry) => entry.id === "pokemon")!;
 const pokemon = computed(() =>
-  tally(properties.sides, (team) => pokemonKind.keysOf(team)),
+  tally(properties.sides, (team, side) => pokemonKind.keysOf(team, side)),
 );
 
 const tiles = computed(() => {
@@ -109,6 +115,12 @@ const percent = (part: number, whole: number) => {
   const value = share(part, whole) * 100;
   return `${value >= 10 ? value.toFixed(0) : value.toFixed(1)}%`;
 };
+
+// the Scouter and Smogon Dump pages show their own summaries above the tables
+const scouting = inject(scoutingKey, false);
+const statsContext = inject(statsContextKey, null);
+const hideKpis = computed(() => statsContext?.hideTournamentKpis ?? scouting);
+const hideWinRate = computed(() => statsContext?.hideWinRate ?? false);
 
 const figures = computed(() => {
   const covered = coverage(properties.sides);

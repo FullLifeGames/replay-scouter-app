@@ -47,22 +47,25 @@ emitter.emit("asyncComponentLoading");
 const options = ref<SearchSelectedOption[]>([]);
 
 onMounted(async () => {
-  const result = await fetch(
-    "https://fulllifegames.com/Tools/SmogonDump/list.php",
-  );
-  const givenOptions: string[] = await result.json();
-  options.value.length = 0;
-  options.value.push(
-    ...givenOptions.map((givenOption) => {
-      return {
-        i: givenOption,
-        n: givenOption.replace(".json", ""),
-        l: false,
-      };
-    }),
-  );
-  emitter.emit("asyncComponentLoaded");
-  loading.value = false;
+  try {
+    const result = await fetch(
+      "https://fulllifegames.com/Tools/SmogonDump/list.php",
+    );
+    const givenOptions: string[] = await result.json();
+    options.value.length = 0;
+    options.value.push(
+      ...givenOptions.map((givenOption) => {
+        return {
+          i: givenOption,
+          n: givenOption.replace(".json", ""),
+          l: false,
+        };
+      }),
+    );
+  } finally {
+    emitter.emit("asyncComponentLoaded");
+    loading.value = false;
+  }
 });
 
 const scout = async () => {
@@ -70,29 +73,32 @@ const scout = async () => {
     loading.value = true;
     emitter.emit("asyncComponentLoading");
 
-    const combinedApiScoutingResult: ApiScoutingResult = {
-      outputs: { header: "", teams: [] },
-      teams: [],
-    };
+    try {
+      const combinedApiScoutingResult: ApiScoutingResult = {
+        outputs: { header: "", teams: [] },
+        teams: [],
+      };
 
-    for (const selectedOption of selectedOptions.value) {
-      const [teams, outputTeams] = await retrieveSmogonDumpEntry(
-        selectedOption.i,
-      );
+      for (const selectedOption of selectedOptions.value) {
+        const [teams, outputTeams] = await retrieveSmogonDumpEntry(
+          selectedOption.i,
+        );
 
-      combinedApiScoutingResult.teams = teams;
-      combinedApiScoutingResult.outputs?.teams?.push(...outputTeams);
+        combinedApiScoutingResult.teams?.push(...teams);
+        combinedApiScoutingResult.outputs?.teams?.push(...outputTeams);
+      }
+
+      if (combinedApiScoutingResult.outputs) {
+        combinedApiScoutingResult.outputs.header = selectedOptions.value
+          .map((element) => element.i)
+          .join(", ");
+      }
+
+      emit("scouting", combinedApiScoutingResult);
+    } finally {
+      loading.value = false;
+      emitter.emit("asyncComponentLoaded");
     }
-
-    if (combinedApiScoutingResult.outputs) {
-      combinedApiScoutingResult.outputs.header = selectedOptions.value
-        .map((element) => element.i)
-        .join(", ");
-    }
-
-    loading.value = false;
-    emitter.emit("asyncComponentLoaded");
-    emit("scouting", combinedApiScoutingResult);
   }
 };
 </script>

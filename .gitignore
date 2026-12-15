@@ -291,3 +291,6 @@ $RECYCLE.BIN/
 .yarn/install-state.gz
 stats.html
 openapi-generator-cli.jar
+
+# real Showdown replay logs used by scout specs
+!src/scout/fixtures/*.log
