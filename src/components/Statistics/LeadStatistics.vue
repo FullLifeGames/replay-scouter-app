@@ -18,6 +18,7 @@ import {
   renderUsageDict,
   renderUsageDictCsv,
 } from "@/util/statisticFormatting";
+import { splitByLeads } from "@/util/leadHelper";
 import { saveAs } from "file-saver";
 
 const properties = defineProps<{
@@ -28,7 +29,7 @@ const properties = defineProps<{
 const leadDictionary = computed(() => {
   if (properties.teams) {
     const leadDict: StatsDict = {};
-    for (const team of properties.teams) {
+    for (const team of properties.teams.flatMap((team) => splitByLeads(team))) {
       if (!team.pokemon || !team.replays) {
         continue;
       }

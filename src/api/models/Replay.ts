@@ -13,6 +13,12 @@
  */
 
 import { exists, mapValues } from '../runtime';
+import type { ReplayDetails } from './ReplayDetails';
+import {
+    ReplayDetailsFromJSON,
+    ReplayDetailsFromJSONTyped,
+    ReplayDetailsToJSON,
+} from './ReplayDetails';
 import type { ReplayPlayerInfo } from './ReplayPlayerInfo';
 import {
     ReplayPlayerInfoFromJSON,
@@ -134,6 +140,12 @@ export interface Replay {
      * @memberof Replay
      */
     link?: string;
+    /**
+     * 
+     * @type {ReplayDetails}
+     * @memberof Replay
+     */
+    details?: ReplayDetails | null;
 }
 
 /**
@@ -173,6 +185,7 @@ export function ReplayFromJSONTyped(json: any, ignoreDiscriminator: boolean): Re
         'playerInfo': !exists(json, 'playerInfo') ? undefined : ReplayPlayerInfoFromJSON(json['playerInfo']),
         'players': !exists(json, 'players') ? undefined : json['players'],
         'link': !exists(json, 'link') ? undefined : json['link'],
+        'details': !exists(json, 'details') ? undefined : ReplayDetailsFromJSON(json['details']),
     };
 }
 
@@ -203,6 +216,7 @@ export function ReplayToJSON(value?: Replay | null): any {
         'playerInfo': ReplayPlayerInfoToJSON(value.playerInfo),
         'players': value.players,
         'link': value.link,
+        'details': ReplayDetailsToJSON(value.details),
     };
 }
 

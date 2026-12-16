@@ -17,7 +17,10 @@
               class="pokemon-table"
             >
               <template #cell(name)="data">
-                {{ data.item.name }} <span v-if="data.item.lead">(Lead)</span>
+                {{ data.item.name }}
+                <span v-if="data.item.lead"
+                  >({{ leadLabel(team, data.index) }})</span
+                >
                 <span v-if="data.item.teraType"
                   >({{ data.item.teraType }})</span
                 >
@@ -80,6 +83,7 @@
 // Inspired by GPT 4
 import type { ApiScoutingResult, Team } from "@/api";
 import { getAnalyzeLink } from "@/util/dashboardHelper";
+import { leadLabel } from "@/util/leadHelper";
 import { getFormatFromTeam } from "@/util/teamCompareFunction";
 
 export default {
@@ -101,6 +105,9 @@ export default {
   methods: {
     getFormat(team: Team) {
       return getFormatFromTeam(team);
+    },
+    leadLabel(team: Team, index: number) {
+      return leadLabel(team, index);
     },
     getAnalyzeLink(replayLink: string) {
       return getAnalyzeLink(replayLink);
