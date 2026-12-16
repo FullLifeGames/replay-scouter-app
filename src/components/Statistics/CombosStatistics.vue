@@ -26,6 +26,7 @@ import {
   renderUsageDict,
   renderUsageDictCsv,
 } from "@/util/statisticFormatting";
+import { splitByLeads } from "@/util/leadHelper";
 import { saveAs } from "file-saver";
 
 const properties = defineProps<{
@@ -83,7 +84,10 @@ const comboDicts = computed(() => {
     const fourComboDict: StatsDict = {};
     const fiveComboDict: StatsDict = {};
     const sixComboDict: StatsDict = {};
-    for (const team of properties.teams) {
+    const teams = properties.showLeads
+      ? properties.teams.flatMap((team) => splitByLeads(team))
+      : properties.teams;
+    for (const team of teams) {
       if (!team.pokemon || !team.replays) {
         continue;
       }
@@ -101,13 +105,9 @@ const comboDicts = computed(() => {
         ...new Set<string>(
           [...currentPokemon]
             .sort((a, b) => {
-              if (properties.showLeads) {
-                if (a.lead) {
-                  return -1;
-                }
-                if (b.lead) {
-                  return 1;
-                }
+              // both leads of a double battle keep their order
+              if (properties.showLeads && Boolean(a.lead) !== Boolean(b.lead)) {
+                return a.lead ? -1 : 1;
               }
               if (a.name && b.name) {
                 if (a.name > b.name) {
