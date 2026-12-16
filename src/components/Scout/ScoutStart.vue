@@ -19,7 +19,7 @@
       <p class="tt-muted sv-subtitle">
         Reads public replays straight from Showdown in your browser and caches
         them locally for instant repeats. Search players, pick Formats, or paste
-        replay links — including <code>psim.us/r/…</code> and private password
+        replay links, including <code>psim.us/r/…</code> and private password
         links.
       </p>
     </header>

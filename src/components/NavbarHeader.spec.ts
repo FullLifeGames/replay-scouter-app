@@ -75,6 +75,21 @@ describe("the navbar", { timeout: 20_000 }, () => {
     wrapper.unmount();
   });
 
+  it("links to a new issue in a tab of its own", () => {
+    const wrapper = mount(NavbarHeader, {
+      global: { plugins: [createCustomRouter(mitt())] },
+    });
+    const link = wrapper
+      .findAll("a")
+      .find((anchor) => anchor.text() === "Report Issue")!;
+    expect(link.attributes()).toMatchObject({
+      href: "https://github.com/FullLifeGames/replay-scouter-app/issues/new",
+      target: "_blank",
+      rel: "noopener",
+    });
+    wrapper.unmount();
+  });
+
   it("opens the Classic view for a visitor who chose it", async () => {
     rememberViewChoice("classic");
     expect(await followScouterLink()).toEqual({

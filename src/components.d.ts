@@ -49,6 +49,7 @@ declare module 'vue' {
     GameDetails: typeof import('./components/Tournament/GameDetails.vue')['default']
     GraphStatistics: typeof import('./components/Statistics/GraphStatistics.vue')['default']
     IBiBoxArrowUpRight: typeof import('~icons/bi/box-arrow-up-right')['default']
+    IBiBug: typeof import('~icons/bi/bug')['default']
     IBiCheck2: typeof import('~icons/bi/check2')['default']
     IBiCircleHalf: typeof import('~icons/bi/circle-half')['default']
     IBiDashCircle: typeof import('~icons/bi/dash-circle')['default']
