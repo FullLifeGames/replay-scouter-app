@@ -61,6 +61,14 @@
         <!-- Right aligned nav items -->
         <b-navbar-nav class="ms-auto">
           <b-nav-item
+            href="https://github.com/FullLifeGames/replay-scouter-app/issues/new"
+            target="_blank"
+            title="Report an issue on GitHub"
+            ><i-bi-bug aria-hidden="true" /><span class="reportLabel ms-2"
+              >Report Issue</span
+            ></b-nav-item
+          >
+          <b-nav-item
             href="https://www.youtube.com/user/FullLifeGames"
             aria-label="YouTube"
             ><i-bi-youtube
@@ -231,6 +239,17 @@ export default defineComponent({
   height: 40px;
   margin-top: -8px;
   margin-bottom: -8px !important;
+}
+/* between lg and xl the bar has no room for the words: only the icon shows, screen readers still get them */
+@media (min-width: 992px) and (max-width: 1199.98px) {
+  .reportLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 /* the caret after the icon sits in the middle of the icon, not on its baseline */
 .navbar-nav :deep(.dropdown-toggle)::after {
