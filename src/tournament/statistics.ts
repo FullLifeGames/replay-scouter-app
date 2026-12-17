@@ -288,7 +288,7 @@ export const tableKinds: TableKind[] = [
     id: "move-combinations",
     title: "Move combinations",
     label: "Move Combination",
-    file: "move_combination_statistics.csv",
+    file: "move_combinations.csv",
     icons: true,
     byPokemon: true,
     sizes: [2, 3, movesOfASet],

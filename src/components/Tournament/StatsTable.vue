@@ -40,9 +40,9 @@
       once per Game.<template v-if="definition?.details">
         Only Games whose replays were read for their details count.</template
       ><template v-if="unclear && unclear.unclear > 0">
-        {{ percent(unclear.unclear, unclear.total) }} of the Pokémon are left
-        out: they showed more than four moves over several Games, so it is not
-        known which went together.</template
+        Left out are {{ percent(unclear.unclear, unclear.total) }} of the
+        Pokémon: they showed more than four moves over several Games, so it is
+        not known which went together.</template
       ><template v-if="table.rows.length > 0">
         A click on a row shows its {{ unit
         }}<span v-if="anyCanLeaveOut" class="tt-clickhint"
@@ -348,11 +348,14 @@ const copy = (value: string) => {
 };
 
 const downloadCsv = () => {
+  const file =
+    definition.value?.file ??
+    (properties.kind === "combos" ? "combos.csv" : "statistics.csv");
   saveAs(
     new Blob([usageCsv(table.value)], { type: "text/csv;charset=utf-8" }),
-    properties.kind === "combos"
-      ? `combos_of_${size.value}.csv`
-      : (definition.value?.file ?? "statistics.csv"),
+    sizes.value.length > 0
+      ? file.replace(".csv", `_of_${size.value}.csv`)
+      : file,
   );
 };
 </script>
