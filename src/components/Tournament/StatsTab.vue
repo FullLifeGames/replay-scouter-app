@@ -140,8 +140,8 @@ const allGroups: Group[] = (
     },
     {
       title: "Moves",
-      ids: ["moves", "moves-by-pokemon"],
-      variants: ["All", "By Pokémon"],
+      ids: ["moves", "moves-by-pokemon", "move-combinations"],
+      variants: ["All", "By Pokémon", "Combinations"],
     },
     {
       title: "Tera",
