@@ -256,6 +256,9 @@ describe("the filter for rows", () => {
     expect(matches("thunderbolt + blizzard", key)).toBe(true);
     expect(matches("starmie psychic", key)).toBe(false);
     expect(matches("great tusk", "Great Tusk / Kingambit")).toBe(true);
+    expect(matches("kingambit great tusk", "Great Tusk / Kingambit")).toBe(
+      true,
+    );
     expect(matches("ho-oh", "Ho-Oh / Lugia")).toBe(true);
   });
 });

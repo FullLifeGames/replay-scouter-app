@@ -39,10 +39,9 @@
       {{ formatCount(table.total) }} Teams of the current search; a Team counts
       once per Game.<template v-if="definition?.details">
         Only Games whose replays were read for their details count.</template
-      ><template v-if="unclear && unclear.unclear > 0">
-        Left out are {{ percent(unclear.unclear, unclear.total) }} of the
-        Pokémon: they showed more than four moves over several Games, so it is
-        not known which went together.</template
+      ><template v-if="unclearShare">
+        Left out are {{ unclearShare }} of the Pokémon: more than four of their
+        moves are known, but not which of them went together.</template
       ><template v-if="table.rows.length > 0">
         A click on a row shows its {{ unit
         }}<span v-if="anyCanLeaveOut" class="tt-clickhint"
@@ -175,7 +174,7 @@
 import { saveAs } from "file-saver";
 import { usageCsv, usageText } from "@/tournament/export";
 import type { Condition } from "@/tournament/filter";
-import { formatCount, toId, type GameSide } from "@/tournament/model";
+import { formatCount, type GameSide } from "@/tournament/model";
 import {
   comboConditions,
   comboTable,
@@ -237,9 +236,17 @@ const sizes = computed(() =>
     ? [2, 3, 4, 5, 6]
     : (definition.value?.sizes ?? []),
 );
-const unclear = computed(() =>
-  isMoveCombinations.value ? unclearSets(properties.sides) : null,
-);
+/** The share of the Pokémon that no move combination can count; null when that is none. */
+const unclearShare = computed(() => {
+  if (!isMoveCombinations.value) {
+    return null;
+  }
+  const { unclear, total } = unclearSets(properties.sides);
+  if (unclear === 0) {
+    return null;
+  }
+  return share(unclear, total) < 0.001 ? "under 0.1%" : percent(unclear, total);
+});
 const rowFilterHint = computed(() => {
   if (isMoveCombinations.value) {
     return "Only rows with this Pokémon or move";
@@ -263,14 +270,10 @@ const counted = computed<Table>(() => {
   return tally(sides, (team, side) => kind.keysOf(team, side, size.value));
 });
 const table = computed<Table>(() => {
-  const wanted = toId(rowFilter.value);
-  if (wanted === "") {
+  if (rowFilter.value.trim() === "") {
     return counted.value;
   }
-  // a combination lists its moves by name, whatever order they are typed in
-  const isWanted = isMoveCombinations.value
-    ? rowFilterOf(rowFilter.value)
-    : (key: string) => toId(key).includes(wanted);
+  const isWanted = rowFilterOf(rowFilter.value);
   return {
     total: counted.value.total,
     rows: counted.value.rows.filter((row) => isWanted(row.key)),
