@@ -175,7 +175,7 @@
 import { saveAs } from "file-saver";
 import { usageCsv, usageText } from "@/tournament/export";
 import type { Condition } from "@/tournament/filter";
-import { formatCount, type GameSide } from "@/tournament/model";
+import { formatCount, toId, type GameSide } from "@/tournament/model";
 import {
   comboConditions,
   comboTable,
@@ -263,10 +263,14 @@ const counted = computed<Table>(() => {
   return tally(sides, (team, side) => kind.keysOf(team, side, size.value));
 });
 const table = computed<Table>(() => {
-  if (rowFilter.value.trim() === "") {
+  const wanted = toId(rowFilter.value);
+  if (wanted === "") {
     return counted.value;
   }
-  const isWanted = rowFilterOf(rowFilter.value);
+  // a combination lists its moves by name, whatever order they are typed in
+  const isWanted = isMoveCombinations.value
+    ? rowFilterOf(rowFilter.value)
+    : (key: string) => toId(key).includes(wanted);
   return {
     total: counted.value.total,
     rows: counted.value.rows.filter((row) => isWanted(row.key)),
