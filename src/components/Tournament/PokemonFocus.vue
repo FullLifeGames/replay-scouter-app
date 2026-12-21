@@ -42,7 +42,9 @@
             {{ row.key }}
           </button>
           <span v-else>{{ row.key }}</span>
-          <span class="tt-muted">{{ percent(row.use, detail.use) }}</span>
+          <span class="tt-muted">{{
+            percent(row.use, block.total ?? detail.use)
+          }}</span>
         </div>
       </div>
     </div>
@@ -91,6 +93,7 @@ import { leaveOutHint, leaveOutKey, leavesOut, leftOut } from "@/util/leaveOut";
 import type { Condition } from "@/tournament/filter";
 import { formatCount, type GameSide } from "@/tournament/model";
 import {
+  moveCombinationConditions,
   pokemonDetail,
   share,
   usageOverTime,
@@ -149,7 +152,13 @@ const tera = computed(() =>
 );
 
 const blocks = computed<
-  { title: string; rows: Row[]; conditions?: (key: string) => Condition[] }[]
+  {
+    title: string;
+    rows: Row[];
+    /** What the shares are taken of, where it is not every Team with the Pokémon. */
+    total?: number;
+    conditions?: (key: string) => Condition[];
+  }[]
 >(() => [
   {
     title: "Items",
@@ -160,6 +169,12 @@ const blocks = computed<
     title: "Moves",
     rows: detail.value.moves.rows.slice(0, 8),
     conditions: on("move"),
+  },
+  {
+    title: "Moves together",
+    rows: detail.value.moveCombinations.rows.slice(0, 6),
+    total: detail.value.moveCombinations.total,
+    conditions: (key) => moveCombinationConditions(properties.name, key),
   },
   {
     title: "Tera types",

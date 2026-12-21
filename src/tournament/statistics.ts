@@ -110,6 +110,43 @@ const leadPairSeparator = " vs ";
 export const comboSeparator = " / ";
 const leadPrefix = "(Lead) ";
 
+/** Moves of one Set are written "Starmie: Blizzard + Thunderbolt". */
+const moveSeparator = " + ";
+
+/** A Set has four moves. */
+const movesOfASet = 4;
+
+/**
+ * Whether the moves of a Pokémon can be read as one Set. Where a Team merges its Games, as in the
+ * tournament data, a Pokémon whose Set changed between them shows more than four moves, and which
+ * of them went together is lost.
+ */
+const isClearSet = (mon: Pokemon) => new Set(mon.moves).size <= movesOfASet;
+
+/** Every `size` moves the Pokémon showed together; none when its Set is not clear. */
+const moveCombinationsOf = (mon: Pokemon, size: number) =>
+  isClearSet(mon)
+    ? choose(
+        [...new Set(mon.moves)].sort((a, b) => a.localeCompare(b)),
+        size,
+      ).map((moves) => moves.join(moveSeparator))
+    : [];
+
+/** How many of the Pokémon the sides brought have no clear Set, and so count in no move combination. */
+export const unclearSets = (sides: GameSide[]) => {
+  let unclear = 0;
+  let total = 0;
+  for (const side of sides) {
+    for (const mon of side.team ? named(side.team) : []) {
+      total++;
+      if (!isClearSet(mon)) {
+        unclear++;
+      }
+    }
+  }
+  return { unclear, total };
+};
+
 /** Teams with more Pokémon than this (merged Teams of formats without a fixed six) are left out of combos. */
 const largestTeamForCombos = 12;
 
@@ -140,7 +177,9 @@ export interface TableKind {
   byPokemon: boolean;
   /** Counts only sides of Games whose replays were read for their details. */
   details?: boolean;
-  keysOf: (team: Team, side: GameSide) => string[];
+  /** How many entries a row can combine, the first by default. */
+  sizes?: number[];
+  keysOf: (team: Team, side: GameSide, size?: number) => string[];
   /** What a Team must have to be counted in the row with this key. */
   conditions: (key: string) => Condition[];
   /** Optional Conditions on the opposing side (e.g. Lead vs lead). */
@@ -167,6 +206,13 @@ const splitByPokemon = (key: string) => {
 
 const present = (values: (string | null)[]) =>
   values.filter((value): value is string => value !== null && value !== "");
+
+/** Every move of the combination, on the Pokémon. */
+export const moveCombinationConditions = (
+  pokemon: string,
+  combination: string,
+): Condition[] =>
+  combination.split(moveSeparator).map((move) => has("move", move, pokemon));
 
 export const tableKinds: TableKind[] = [
   {
@@ -239,6 +285,21 @@ export const tableKinds: TableKind[] = [
     },
   },
   {
+    id: "move-combinations",
+    title: "Move combinations",
+    label: "Move Combination",
+    file: "move_combinations.csv",
+    icons: true,
+    byPokemon: true,
+    sizes: [2, 3, movesOfASet],
+    keysOf: (team, _, size = 2) =>
+      ofPokemon(team, (mon) => moveCombinationsOf(mon, size)),
+    conditions: (key) => {
+      const { pokemon, value } = splitByPokemon(key);
+      return moveCombinationConditions(pokemon, value);
+    },
+  },
+  {
     id: "tera",
     title: "Tera",
     label: "Tera Type",
@@ -296,6 +357,18 @@ export const tableKinds: TableKind[] = [
   },
 ];
 
+/** Whether a row has every word typed, in any order: "starmie thunderbolt" finds "Starmie: Blizzard + Thunderbolt". */
+export const rowFilterOf = (text: string) => {
+  const words = text
+    .split(/\s+/)
+    .map((word) => toId(word))
+    .filter(Boolean);
+  return (key: string) => {
+    const id = toId(key);
+    return words.every((word) => id.includes(word));
+  };
+};
+
 /** The Conditions of a combo row: every Pokémon of it, as a lead where the row marks one. */
 export const comboConditions = (key: string): Condition[] =>
   key
@@ -330,6 +403,8 @@ export interface PokemonDetail {
   items: Table;
   teras: Table;
   moves: Table;
+  /** The pairs of moves it showed together, over the sides where its Set is clear. */
+  moveCombinations: Table;
   abilities: Table;
   teammates: Table;
   /** The Pokémon on the other side, with how the Teams with this Pokémon did against them. */
@@ -342,8 +417,11 @@ export const pokemonDetail = (
 ): PokemonDetail => {
   const wanted = token("pokemon", name);
   const mine = sides.filter((side) => side.team?.tokens.has(wanted));
-  const pick = (values: (mon: Pokemon) => (string | null)[]) =>
-    tally(mine, (team) =>
+  const pick = (
+    values: (mon: Pokemon) => (string | null)[],
+    from: GameSide[] = mine,
+  ) =>
+    tally(from, (team) =>
       present(
         team.pokemon
           .filter((mon) => mon.name === name)
@@ -386,6 +464,12 @@ export const pokemonDetail = (
     items: pick((mon) => alternatives(mon.item)),
     teras: pick((mon) => alternatives(mon.tera)),
     moves: pick((mon) => mon.moves),
+    moveCombinations: pick(
+      (mon) => moveCombinationsOf(mon, 2),
+      mine.filter((side) =>
+        side.team?.pokemon.every((mon) => mon.name !== name || isClearSet(mon)),
+      ),
+    ),
     abilities: pick((mon) => alternatives(mon.ability)),
     teammates: tally(mine, (team) =>
       named(team)

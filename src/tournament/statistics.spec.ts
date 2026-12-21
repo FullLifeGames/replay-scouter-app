@@ -1,4 +1,5 @@
 import { emptyFilter } from "./filter";
+import { buildTeam, type GameSide } from "./model";
 import { search } from "./query";
 import {
   carriersOf,
@@ -8,7 +9,9 @@ import {
   pokemonDetail,
   pokemonOfRow,
   tableKinds,
+  rowFilterOf,
   tally,
+  unclearSets,
   usageOverTime,
   vocabularyOf,
   type Row,
@@ -133,6 +136,130 @@ describe("combos", () => {
       "Garchomp",
       "Kingambit",
     ]);
+  });
+});
+
+/** Sides with one Team each, from "Pokémon: move, move"; the first `won` of them won. */
+const sidesWith = (teams: string[][], won = 0) =>
+  teams.map((team, index) => ({
+    team: buildTeam(
+      team.map((line) => {
+        const [name, moves] = line.split(/: (?!.*: )/);
+        return {
+          name,
+          item: null,
+          ability: null,
+          tera: null,
+          moves: moves ? moves.split(", ") : [],
+          lead: false,
+          otherNames: [],
+        };
+      }),
+    ),
+    won: index < won,
+    game: { decided: true },
+    opponent: { team: null },
+  })) as unknown as GameSide[];
+
+const combinations = (from: GameSide[], size?: number) =>
+  tally(from, (team, side) =>
+    kind("move-combinations").keysOf(team, side, size),
+  );
+
+describe("move combinations", () => {
+  it("counts the moves one Pokémon showed together, in any order", () => {
+    const starmies = sidesWith(
+      [
+        ["Starmie: Thunderbolt, Blizzard", "Tauros: Body Slam"],
+        ["Starmie: Blizzard, Recover, Thunderbolt"],
+        ["Starmie: Psychic, Blizzard", "Alakazam: Recover, Thunderbolt"],
+        ["Tauros: Body Slam, Blizzard"],
+      ],
+      1,
+    );
+    const pairs = combinations(starmies);
+    expect(pairs.total).toBe(4);
+    expect(pairs.rows[0]).toEqual({
+      key: "Starmie: Blizzard + Thunderbolt",
+      use: 2,
+      wins: 1,
+      decided: 2,
+    });
+    expect(row(pairs.rows, "Starmie: Blizzard + Psychic")!.use).toBe(1);
+    // moves of two Pokémon are no combination, and one move alone is none either
+    expect(row(pairs.rows, "Starmie: Recover + Thunderbolt")!.use).toBe(1);
+    expect(row(pairs.rows, "Alakazam: Recover + Thunderbolt")!.use).toBe(1);
+    expect(pairs.rows.some((entry) => entry.key.includes("Body Slam +"))).toBe(
+      false,
+    );
+  });
+
+  it("counts three moves together and whole Sets", () => {
+    const sets = sidesWith([
+      ["Starmie: Thunderbolt, Blizzard, Recover, Thunder Wave"],
+      ["Starmie: Thunderbolt, Blizzard, Recover"],
+    ]);
+    expect(combinations(sets, 3).rows[0]).toMatchObject({
+      key: "Starmie: Blizzard + Recover + Thunderbolt",
+      use: 2,
+    });
+    expect(combinations(sets, 3).rows).toHaveLength(4);
+    expect(combinations(sets, 4).rows.map((entry) => entry.key)).toEqual([
+      "Starmie: Blizzard + Recover + Thunder Wave + Thunderbolt",
+    ]);
+  });
+
+  it("leaves out a Pokémon whose merged Sets show more than four moves", () => {
+    const merged = sidesWith([
+      [
+        "Starmie: Thunderbolt, Blizzard, Recover, Thunder Wave, Psychic",
+        "Tauros: Body Slam, Blizzard",
+      ],
+      ["Starmie: Thunderbolt, Blizzard", "Chansey"],
+    ]);
+    const pairs = combinations(merged);
+    expect(row(pairs.rows, "Starmie: Blizzard + Thunderbolt")!.use).toBe(1);
+    expect(row(pairs.rows, "Starmie: Blizzard + Psychic")).toBeUndefined();
+    expect(row(pairs.rows, "Tauros: Blizzard + Body Slam")!.use).toBe(1);
+    expect(unclearSets(merged)).toEqual({ unclear: 1, total: 4 });
+
+    // one Pokémon's shares are taken of the uses that can be read
+    const detail = pokemonDetail("Starmie", merged);
+    expect(detail.use).toBe(2);
+    expect(detail.moveCombinations.total).toBe(1);
+    expect(detail.moveCombinations.rows).toEqual([
+      { key: "Blizzard + Thunderbolt", use: 1, wins: 0, decided: 1 },
+    ]);
+  });
+
+  it("turns a row into the moves one Pokémon must have", () => {
+    expect(
+      kind("move-combinations").conditions("Type: Null: Rest + Sleep Talk"),
+    ).toEqual([
+      { kind: "move", name: "Rest", on: "Type: Null", exclude: false },
+      { kind: "move", name: "Sleep Talk", on: "Type: Null", exclude: false },
+    ]);
+    expect(
+      pokemonOfRow(kind("move-combinations"), "Starmie: Blizzard + Psychic"),
+    ).toEqual(["Starmie"]);
+  });
+});
+
+const matches = (wanted: string, key: string) => rowFilterOf(wanted)(key);
+
+describe("the filter for rows", () => {
+  it("finds rows with every word, in any order", () => {
+    const key = "Starmie: Blizzard + Thunderbolt";
+    expect(matches("", key)).toBe(true);
+    expect(matches("starmie", key)).toBe(true);
+    expect(matches("Starmie Thunderbolt", key)).toBe(true);
+    expect(matches("thunderbolt + blizzard", key)).toBe(true);
+    expect(matches("starmie psychic", key)).toBe(false);
+    expect(matches("great tusk", "Great Tusk / Kingambit")).toBe(true);
+    expect(matches("kingambit great tusk", "Great Tusk / Kingambit")).toBe(
+      true,
+    );
+    expect(matches("ho-oh", "Ho-Oh / Lugia")).toBe(true);
   });
 });
 

@@ -9,32 +9,22 @@
           Text
         </button>
       </div>
-      <template v-if="kind === 'combos'">
-        <label class="tt-line" style="gap: 6px"
-          >Combos of
-          <select v-model.number="size" aria-label="Combo size">
-            <option
-              v-for="value in [2, 3, 4, 5, 6]"
-              :key="value"
-              :value="value"
-            >
-              {{ value }}
-            </option>
-          </select>
-        </label>
-        <label class="tt-line" style="gap: 6px"
-          ><input v-model="leads" type="checkbox" /> Leads</label
-        >
-      </template>
+      <label v-if="sizes.length > 0" class="tt-line" style="gap: 6px"
+        >{{ kind === "combos" ? "Combos of" : "Moves together" }}
+        <select v-model.number="size" aria-label="Combo size">
+          <option v-for="value in sizes" :key="value" :value="value">
+            {{ value }}
+          </option>
+        </select>
+      </label>
+      <label v-if="kind === 'combos'" class="tt-line" style="gap: 6px"
+        ><input v-model="leads" type="checkbox" /> Leads</label
+      >
       <input
         v-model="rowFilter"
         class="tt-text"
         style="flex: 1 1 160px; width: auto"
-        :placeholder="
-          definition?.byPokemon || kind === 'combos'
-            ? 'Only rows with this Pokémon'
-            : 'Only rows with…'
-        "
+        :placeholder="rowFilterHint"
         aria-label="Filter the rows"
       />
       <button v-if="asText" type="button" class="tt-btn" @click="copy(text)">
@@ -49,6 +39,9 @@
       {{ formatCount(table.total) }} Teams of the current search; a Team counts
       once per Game.<template v-if="definition?.details">
         Only Games whose replays were read for their details count.</template
+      ><template v-if="unclearShare">
+        Left out are {{ unclearShare }} of the Pokémon: more than four of their
+        moves are known, but not which of them went together.</template
       ><template v-if="table.rows.length > 0">
         A click on a row shows its {{ unit
         }}<span v-if="anyCanLeaveOut" class="tt-clickhint"
@@ -181,14 +174,16 @@
 import { saveAs } from "file-saver";
 import { usageCsv, usageText } from "@/tournament/export";
 import type { Condition } from "@/tournament/filter";
-import { formatCount, toId, type GameSide } from "@/tournament/model";
+import { formatCount, type GameSide } from "@/tournament/model";
 import {
   comboConditions,
   comboTable,
   pokemonOfRow,
   share,
   tableKinds,
+  rowFilterOf,
   tally,
+  unclearSets,
   type Row,
   type Table,
 } from "@/tournament/statistics";
@@ -232,6 +227,35 @@ const label = computed(() =>
     : (definition.value?.label ?? ""),
 );
 
+const isMoveCombinations = computed(
+  () => properties.kind === "move-combinations",
+);
+/** How many entries a row of this table can combine; empty for a table without combinations. */
+const sizes = computed(() =>
+  properties.kind === "combos"
+    ? [2, 3, 4, 5, 6]
+    : (definition.value?.sizes ?? []),
+);
+/** The share of the Pokémon that no move combination can count; null when that is none. */
+const unclearShare = computed(() => {
+  if (!isMoveCombinations.value) {
+    return null;
+  }
+  const { unclear, total } = unclearSets(properties.sides);
+  if (unclear === 0) {
+    return null;
+  }
+  return share(unclear, total) < 0.001 ? "under 0.1%" : percent(unclear, total);
+});
+const rowFilterHint = computed(() => {
+  if (isMoveCombinations.value) {
+    return "Only rows with this Pokémon or move";
+  }
+  return definition.value?.byPokemon || properties.kind === "combos"
+    ? "Only rows with this Pokémon"
+    : "Only rows with…";
+});
+
 const counted = computed<Table>(() => {
   if (properties.kind === "combos") {
     return comboTable(properties.sides, size.value, leads.value);
@@ -243,16 +267,16 @@ const counted = computed<Table>(() => {
   const sides = kind.details
     ? properties.sides.filter((side) => side.details)
     : properties.sides;
-  return tally(sides, (team, side) => kind.keysOf(team, side));
+  return tally(sides, (team, side) => kind.keysOf(team, side, size.value));
 });
 const table = computed<Table>(() => {
-  const wanted = toId(rowFilter.value);
-  if (wanted === "") {
+  if (rowFilter.value.trim() === "") {
     return counted.value;
   }
+  const isWanted = rowFilterOf(rowFilter.value);
   return {
     total: counted.value.total,
-    rows: counted.value.rows.filter((row) => toId(row.key).includes(wanted)),
+    rows: counted.value.rows.filter((row) => isWanted(row.key)),
   };
 });
 watch(
@@ -331,11 +355,14 @@ const copy = (value: string) => {
 };
 
 const downloadCsv = () => {
+  const file =
+    definition.value?.file ??
+    (properties.kind === "combos" ? "combos.csv" : "statistics.csv");
   saveAs(
     new Blob([usageCsv(table.value)], { type: "text/csv;charset=utf-8" }),
-    properties.kind === "combos"
-      ? `combos_of_${size.value}.csv`
-      : (definition.value?.file ?? "statistics.csv"),
+    sizes.value.length > 0
+      ? file.replace(".csv", `_of_${size.value}.csv`)
+      : file,
   );
 };
 </script>
