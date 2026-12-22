@@ -9,6 +9,7 @@
     >
       <SearchSelect
         v-model="selectedOptions"
+        input-id="dump-input"
         :options="options"
         placeholder="Search for a Smogon Team Dump (e.g. gen7ou)"
         :taggable="false"

@@ -24,6 +24,29 @@ const followScouterLink = async () => {
   return result;
 };
 
+/** The navbar with the ways to use and read its theme menu. */
+const mountNavbar = () => {
+  const wrapper = mount(NavbarHeader, {
+    global: { plugins: [createCustomRouter(mitt())] },
+    attachTo: document.body,
+  });
+  const items = () => wrapper.findAll("[data-bs-theme-value]");
+  return {
+    wrapper,
+    theme: () => document.documentElement.dataset.bsTheme,
+    marked: () =>
+      items()
+        .filter((item) => item.classes("active"))
+        .map((item) => item.text()),
+    ticked: () =>
+      items()
+        .filter((item) => item.attributes("aria-checked") === "true")
+        .map((item) => item.text()),
+    pick: (value: string) =>
+      wrapper.find(`[data-bs-theme-value="${value}"]`).trigger("click"),
+  };
+};
+
 // following the link loads the Scouter page the first time, which can take seconds on a slow machine
 describe("the navbar", { timeout: 20_000 }, () => {
   beforeEach(() => {
@@ -88,6 +111,63 @@ describe("the navbar", { timeout: 20_000 }, () => {
       rel: "noopener",
     });
     wrapper.unmount();
+  });
+
+  describe("the theme menu", () => {
+    it("has a name and marks the theme in use", async () => {
+      const { wrapper, theme, marked, ticked, pick } = mountNavbar();
+      expect(wrapper.find(".dropdown-toggle").attributes("aria-label")).toBe(
+        "Toggle theme",
+      );
+      // nothing chosen yet: the page follows the system
+      expect(marked()).toEqual(["Auto"]);
+
+      await pick("dark");
+      expect(theme()).toBe("dark");
+      expect(marked()).toEqual(["Dark"]);
+      expect(ticked()).toEqual(["Dark"]);
+      expect(localStorage.getItem("theme")).toBe("dark");
+
+      await pick("light");
+      expect(theme()).toBe("light");
+      expect(marked()).toEqual(["Light"]);
+      wrapper.unmount();
+
+      const next = mountNavbar();
+      expect(next.marked()).toEqual(["Light"]);
+      next.wrapper.unmount();
+    });
+
+    it("follows the system only while Auto is chosen", async () => {
+      let systemIsDark = false;
+      const listeners = new Set<() => void>();
+      vi.stubGlobal("matchMedia", () => ({
+        get matches() {
+          return systemIsDark;
+        },
+        addEventListener: (_: string, listener: () => void) =>
+          listeners.add(listener),
+        removeEventListener: (_: string, listener: () => void) =>
+          listeners.delete(listener),
+      }));
+      const switchSystem = (dark: boolean) => {
+        systemIsDark = dark;
+        for (const listener of listeners) listener();
+      };
+      const { wrapper, theme, pick } = mountNavbar();
+      expect(theme()).toBe("light");
+      switchSystem(true);
+      expect(theme()).toBe("dark");
+
+      await pick("light");
+      switchSystem(false);
+      switchSystem(true);
+      expect(theme()).toBe("light");
+
+      await pick("auto");
+      expect(theme()).toBe("dark");
+      wrapper.unmount();
+    });
   });
 
   it("opens the Classic view for a visitor who chose it", async () => {

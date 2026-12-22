@@ -18,8 +18,8 @@
               scoutGetRequest.users !== null &&
               scoutGetRequest.users !== undefined
             "
-            id="name-input"
             v-model="scoutGetRequest.users"
+            input-id="name-input"
             :add-on-change="true"
             placeholder="Optional: User Definition (e.g. 'fulllifegames' or 'fulllifegames,fulllifegamer')"
             separator=",;"
@@ -39,8 +39,8 @@
               scoutGetRequest.tiers !== null &&
               scoutGetRequest.tiers !== undefined
             "
-            id="tier-input"
             v-model="selectedTiers"
+            input-id="tier-input"
             :options="tierOptions"
             placeholder="Optional: Search for a Tier Definition (e.g. '[Gen 9] OU' or add one with 'gen9ou')"
             :taggable="true"
@@ -60,8 +60,8 @@
               scoutGetRequest.opponents !== null &&
               scoutGetRequest.opponents !== undefined
             "
-            id="opponents-input"
             v-model="scoutGetRequest.opponents"
+            input-id="opponents-input"
             :add-on-change="true"
             placeholder="Optional: Opponent Definition (e.g. 'patlop2307' or 'patlop2307,Fantos13')"
             separator=",;"
@@ -111,7 +111,9 @@
         description="Select if the replays should be grouped by team"
       >
         <BFormCheckbox
+          id="grouped-input"
           v-model="scoutGetRequest.grouped"
+          :unchecked-value="false"
           size="lg"
         ></BFormCheckbox>
       </b-form-group>
@@ -189,7 +191,13 @@ const grouped = transformToArray(query.grouped)[0];
 
 const scoutApi = new ScoutApi();
 
-const scoutGetRequest = ref<ScoutGetRequest>({
+/** The request as the form holds it: a date field gives the day as text. */
+type ScoutForm = Omit<ScoutGetRequest, "minimumDate" | "maximumDate"> & {
+  minimumDate?: string | null;
+  maximumDate?: string | null;
+};
+
+const scoutGetRequest = ref<ScoutForm>({
   users: name,
   tiers: tier,
   opponents: opponent,
@@ -197,7 +205,7 @@ const scoutGetRequest = ref<ScoutGetRequest>({
   minimumDate: minimum,
   maximumDate: maximum,
   grouped: grouped === "false" ? false : true,
-} as ScoutGetRequest);
+} as ScoutForm);
 
 const canScout = computed(() => {
   return (
@@ -228,7 +236,7 @@ watch(selectedTiers, () => {
 
 const history = useLocalStorage<
   {
-    scoutGetRequest: ScoutGetRequest;
+    scoutGetRequest: ScoutForm;
     links: string;
     selectedTiers: SearchSelectedOption[];
     scoutingResult: ApiScoutingResult;

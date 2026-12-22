@@ -87,6 +87,11 @@ yarn lint
 yarn lint:fix
 ```
 
+### Checks the types, templates included
+```
+yarn types
+```
+
 ### Generate API dependencies
 ```
 Invoke-WebRequest -OutFile openapi-generator-cli.jar https://repo1.maven.org/maven2/org/openapitools/openapi-generator-cli/6.3.0/openapi-generator-cli-6.3.0.jar

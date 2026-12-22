@@ -15,8 +15,7 @@
     <span class="tt-muted tt-small"
       >Searches as you type: Players, Showdown names, Tournaments, Rounds,
       Formats and the Teams' Pokémon, moves and items. "vs" searches the other
-      side ("LordEnz vs Kingambit"), "-" leaves out. A suggestion turns its
-      words into a filter.</span
+      side, "-" leaves out. A suggestion turns its words into a filter.</span
     >
   </div>
 </template>

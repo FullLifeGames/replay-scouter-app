@@ -3,6 +3,7 @@
     v-model="selectedOptions"
     :filter="keepSearchResults"
     :filterable="false"
+    :input-id="inputId"
     :multiple="!single"
     :options="paginated"
     :placeholder="placeholder"
@@ -27,8 +28,11 @@ import type { SearchSelectedOption } from "@/types/searchSelectedOption";
 import { filterSearchValue } from "@/util/linkHelper";
 import { useDebounceFn } from "@vueuse/core";
 import Fuse from "fuse.js";
+import VSelect from "vue-select";
 
 const properties = defineProps<{
+  /** The id of the field to type into, for its label. */
+  inputId?: string;
   single?: boolean;
   options: SearchSelectedOption[];
   placeholder: string;

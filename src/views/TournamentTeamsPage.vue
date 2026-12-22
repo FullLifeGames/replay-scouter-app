@@ -19,6 +19,10 @@
               {{ result.matches.length === 1 ? "Match" : "Matches" }} ·
               {{ formatCount(result.games.length) }}
               {{ result.games.length === 1 ? "Game" : "Games" }}
+              <template v-if="view.loading.value && view.progress.value"
+                >· {{ view.progress.value.loaded }} of
+                {{ view.progress.value.total }} Formats loaded…</template
+              >
             </template>
           </span>
           <span class="tt-muted tt-small" style="margin-left: auto">

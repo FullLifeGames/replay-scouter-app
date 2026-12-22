@@ -7,7 +7,7 @@
 import type { ScoutGame } from "@fulllifegames/replay-scout";
 
 /** The reader whose Games the store holds; the spec holds it to the installed package. */
-export const readerVersion = "replay-scout 1.2.2";
+export const readerVersion = "replay-scout 1.2.3";
 
 /** One replay as the reader read it. */
 export interface ReadReplay {

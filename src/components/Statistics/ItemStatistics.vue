@@ -1,12 +1,6 @@
 <template>
   <div>
-    <b-form-textarea
-      v-if="statistics !== ''"
-      v-model="statistics"
-      class="statisticsText mb-3"
-      rows="53"
-      :readonly="true"
-    />
+    <StatisticsText :text="statistics" />
     <b-button @click="downloadCsv">Download CSV</b-button>
   </div>
 </template>
@@ -71,11 +65,3 @@ const downloadCsv = () => {
   );
 };
 </script>
-
-<style scoped>
-.statisticsText {
-  font-family: Consolas, Menlo, Monaco, "Lucida Console", "Courier New", Courier,
-    monospace;
-  font-size: 11px;
-}
-</style>

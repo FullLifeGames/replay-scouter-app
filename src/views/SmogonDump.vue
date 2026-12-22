@@ -257,7 +257,7 @@
                 copy('export', state.as === 'text' ? exportText : exportJson)
               "
             >
-              {{ copiedKey === "export" ? "Copied ✓" : "Copy" }}
+              {{ copyLabel("export", "Copy") }}
             </button>
             <span class="tt-line">
               <label class="tt-label" for="sd-sort">Sort by</label>
@@ -352,7 +352,7 @@
                     title="Copy complete Showdown paste (with EVs, Natures & IVs)"
                     @click="copy(entry.key, entry.rawPaste)"
                   >
-                    {{ copiedKey === entry.key ? "Copied ✓" : "Copy paste" }}
+                    {{ copyLabel(entry.key, "Copy paste") }}
                   </button>
                   <button
                     type="button"
@@ -430,9 +430,7 @@
                         @click="copy(`body-${entry.key}`, entry.rawPaste)"
                       >
                         {{
-                          copiedKey === `body-${entry.key}`
-                            ? "Copied ✓"
-                            : "Copy Showdown paste"
+                          copyLabel(`body-${entry.key}`, "Copy Showdown paste")
                         }}
                       </button>
                       <a
@@ -549,6 +547,7 @@ import type { Highlight } from "@/tournament/useTournamentView";
 import { allowsTera } from "@/util/formats";
 import { withOrWithout } from "@/util/leaveOut";
 import { statsTableToText } from "@/util/textHelper";
+import { useCopy } from "@/util/useCopy";
 
 provide(statsContextKey, {
   unit: "Teams",
@@ -572,11 +571,23 @@ const state = computed<DumpState>(() => parseDumpState(route.query));
 const toast = ref<{ text: string; undo: Record<string, string> } | null>(null);
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
+// The list and the search box write the address late. By then the visitor may have opened another page: its
+// address isn't ours to change, and writing ours while that page still loads would call the visitor back.
+let left = false;
+onUnmounted(
+  router.beforeEach((to) => {
+    left = to.path !== "/smogonDump";
+  }),
+);
+
 const update = (
   patch: Partial<DumpState>,
   undoText?: string,
   replace = false,
 ) => {
+  if (left) {
+    return;
+  }
   const before = toDumpQuery(state.value);
   const next = { ...state.value, ...patch };
   const query = toDumpQuery(next);
@@ -892,24 +903,11 @@ const onToggle = (event: Event) => {
   }
 };
 
-// Copy feedback
-const copiedKey = ref<string | null>(null);
-let copyTimer: ReturnType<typeof setTimeout> | undefined;
-const copy = (key: string, value: string) => {
-  navigator.clipboard?.writeText(value).catch(() => {});
-  copiedKey.value = key;
-  clearTimeout(copyTimer);
-  copyTimer = setTimeout(() => {
-    if (copiedKey.value === key) {
-      copiedKey.value = null;
-    }
-  }, 1600);
-};
+const { copy, copyLabel } = useCopy();
 
 onBeforeUnmount(() => {
   clearTimeout(quickTimer);
   clearTimeout(authorTimer);
-  clearTimeout(copyTimer);
   clearTimeout(toastTimer);
 });
 

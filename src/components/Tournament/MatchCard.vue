@@ -31,8 +31,8 @@
       </div>
       <div class="tt-score">
         <template v-if="known">
-          <span :class="leftWon ? 'w' : 'l'">{{ match.left.wins }}</span
-          ><i>–</i><span class="l">{{ match.right.wins }}</span>
+          <span :class="leftWon ? 'w' : 'l'">{{ match.left.wins }}</span><i>–</i
+          ><span class="l">{{ match.right.wins }}</span>
         </template>
         <i v-else>vs</i>
       </div>
@@ -156,11 +156,7 @@
                 title="Copy this side's Team as Showdown text"
                 @click="copySide(`${game.id}-${sideIndex}`, side)"
               >
-                {{
-                  copiedSide === `${game.id}-${sideIndex}`
-                    ? "Copied ✓"
-                    : "Copy team"
-                }}
+                {{ copyLabel(`${game.id}-${sideIndex}`, "Copy team") }}
               </button>
             </div>
             <TeamSets
@@ -193,6 +189,7 @@ import {
 import { useTournamentView } from "@/tournament/useTournamentView";
 import { getAnalyzeLink } from "@/util/dashboardHelper";
 import { teamToText } from "@/util/textHelper";
+import { useCopy } from "@/util/useCopy";
 
 const properties = withDefaults(
   defineProps<{
@@ -260,9 +257,7 @@ const leftWon = computed(
       properties.match.right.wins === 0),
 );
 
-const copiedSide = ref<string | null>(null);
-let copyTimer: ReturnType<typeof setTimeout> | undefined;
-onBeforeUnmount(() => clearTimeout(copyTimer));
+const { copy, copyLabel } = useCopy();
 
 const copySide = (key: string, side: GameSide) => {
   if (!side.team) {
@@ -271,14 +266,7 @@ const copySide = (key: string, side: GameSide) => {
   const paste = teamToText(
     toApiTeam({ team: side.team, sides: [side] }, view.formatName),
   );
-  navigator.clipboard?.writeText(paste).catch(() => {});
-  copiedSide.value = key;
-  clearTimeout(copyTimer);
-  copyTimer = setTimeout(() => {
-    if (copiedSide.value === key) {
-      copiedSide.value = null;
-    }
-  }, 1600);
+  void copy(key, paste);
 };
 
 const showdownNameNote =

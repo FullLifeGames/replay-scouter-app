@@ -6,7 +6,6 @@
           v-model="currentPage"
           :per-page="perPage"
           :total-rows="numberOfEntries"
-          size="md"
           class="flex-grow-1 justify-content-end"
         ></b-pagination>
       </b-col>

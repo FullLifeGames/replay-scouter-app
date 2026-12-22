@@ -5,19 +5,29 @@ jobs:
     name: Build
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v2
-    - uses: actions/setup-node@v2
+    - uses: actions/checkout@v7
+    - uses: actions/setup-node@v7
       with:
-        node-version: '20.x'
-    - run: yarn install
+        node-version-file: .nvmrc
+    - run: yarn install --immutable
     - run: yarn build
+  types:
+    name: Types
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+    - run: yarn install --immutable
+    - run: yarn types
   test:
     name: Test
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v2
-    - uses: actions/setup-node@v2
+    - uses: actions/checkout@v7
+    - uses: actions/setup-node@v7
       with:
-        node-version: '20.x'
-    - run: yarn install
+        node-version-file: .nvmrc
+    - run: yarn install --immutable
     - run: yarn test

@@ -6,20 +6,18 @@
       :responsive="true"
       :items="speciesRows"
       :fields="fields"
-      :is-busy="isBusy"
-      :sort-by-formatted="true"
       :sort-null-last="true"
     >
       <template #cell()="data">
         <div v-if="data.item[data.field.key]" class="align-middle">
-          {{ data.item[data.field.key].name }}
+          {{ data.item[data.field.key]!.name }}
           <ItemRenderer
             class="renderedItem"
-            :name="data.item[data.field.key].item"
+            :name="data.item[data.field.key]!.item"
           />
           <SpritesRenderer
             :generation="generationNumber"
-            :name="data.item[data.field.key].name"
+            :name="data.item[data.field.key]!.name"
           />
         </div>
       </template>
@@ -38,8 +36,6 @@ const properties = defineProps<{
 
 const generationNumber = ref(9 as GenerationNum);
 
-const isBusy = ref(false);
-
 const fields = computed(() => {
   return [...Array.from({ length: properties.teams.length }).keys()].map(
     (value, index) => {
@@ -47,8 +43,8 @@ const fields = computed(() => {
         key: `Team ${index + 1}`,
         label: `Team ${index + 1}`,
         sortable: true,
-        formatter: (value: Pokemon) => {
-          return value?.name;
+        formatter: ({ value }: { value: unknown }) => {
+          return (value as Pokemon | null)?.name ?? "";
         },
         sortByFormatted: true,
       };

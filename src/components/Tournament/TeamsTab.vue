@@ -28,7 +28,7 @@
         class="tt-btn"
         @click="copy('export', as === 'text' ? text : json)"
       >
-        {{ copiedKey === "export" ? "Copied ✓" : "Copy" }}
+        {{ copyLabel("export", "Copy") }}
       </button>
       <slot name="controls" />
       <span class="tt-muted tt-small">
@@ -105,7 +105,7 @@
                 )
               "
             >
-              {{ copiedKey === keyOf(use) ? "Copied ✓" : "Copy" }}
+              {{ copyLabel(keyOf(use), "Copy") }}
             </button>
             <button
               type="button"
@@ -138,8 +138,9 @@
                 <div class="tt-label">{{ block.label }}</div>
                 <div class="tt-kv">
                   <div v-for="[name, count] in block.rows" :key="name">
-                    <span>{{ name }}</span
-                    ><span class="tt-muted">{{ count }} of {{ block.of }}</span>
+                    <span>{{ name }}</span><span class="tt-muted"
+                      >{{ count }} of {{ block.of }}</span
+                    >
                   </div>
                 </div>
               </div>
@@ -193,9 +194,7 @@
                 )
               "
             >
-              {{
-                copiedKey === `body-${keyOf(use)}` ? "Copied ✓" : "Copy as text"
-              }}
+              {{ copyLabel(`body-${keyOf(use)}`, "Copy as text") }}
             </button>
             <button
               v-if="canFill(use) && !filled.has(keyOf(use))"
@@ -282,6 +281,7 @@ import {
   findMostSimilarPokemonWithTeams,
 } from "@/util/similarityHelper";
 import { teamToText } from "@/util/textHelper";
+import { useCopy } from "@/util/useCopy";
 
 const expandedStorageKey = "scouter.teamsShowSets";
 
@@ -552,20 +552,7 @@ const countsOf = (use: TeamUse) => {
   return blocks.filter((block) => block.rows.length > 0);
 };
 
-const copiedKey = ref<string | null>(null);
-let copyTimer: ReturnType<typeof setTimeout> | undefined;
-onBeforeUnmount(() => clearTimeout(copyTimer));
-
-const copy = (key: string, value: string) => {
-  navigator.clipboard?.writeText(value).catch(() => {});
-  copiedKey.value = key;
-  clearTimeout(copyTimer);
-  copyTimer = setTimeout(() => {
-    if (copiedKey.value === key) {
-      copiedKey.value = null;
-    }
-  }, 1600);
-};
+const { copy, copyLabel } = useCopy();
 
 // "Fill Build": the Sets completed with the closest builds of the Smogon Team Dump
 const filled = shallowRef(new Map<string, string>());

@@ -1,6 +1,7 @@
 <template>
   <div v-if="teams && outputTeams">
-    <b-accordion class="mb-2">
+    <!-- lazy: the text of a team is built when it is opened -->
+    <b-accordion class="mb-2" lazy>
       <b-accordion-item v-for="(team, index) in teams" :key="index">
         <template #title>
           <span
@@ -38,6 +39,16 @@ import {
   findMostSimilarPokemonWithTeams,
 } from "@/util/similarityHelper";
 import { toRawDeep } from "@/util/toRawHelper";
+import { buildVueDompurifyHTMLDirective } from "vue-dompurify-html";
+
+const vDompurifyHtml = buildVueDompurifyHTMLDirective({
+  namedConfigurations: {
+    a: {
+      USE_PROFILES: { html: true, svg: true },
+      ADD_ATTR: ["target"],
+    },
+  },
+});
 
 const emitter = useEmitter();
 

@@ -175,6 +175,20 @@ describe("the Replay Scouter page", () => {
     expect(metaSpans).not.toContain("forfeit");
   });
 
+  it("scouts the replay links pasted on the start page", async () => {
+    await open("/replayScouter");
+    await wrapper
+      .get("#sv-start-replays")
+      .setValue("https://replay.pokemonshowdown.com/smogtours-gen4ou-973490");
+    await wrapper
+      .findAll("button")
+      .find((button) => textOf(button) === "Scout 1 replay")!
+      .trigger("click");
+    await settle();
+    expect(wrapper.find(".sv-start").exists()).toBe(false);
+    expect(textOf(wrapper.get(".sv-querybar"))).toContain("1 Game");
+  });
+
   it("finds a Format by its Smogon short name, like 'BW OU' for [Gen 5] OU", async () => {
     await open("/replayScouter");
     await wrapper.get("#sv-start-search").setValue("BW OU");

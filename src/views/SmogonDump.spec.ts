@@ -127,6 +127,53 @@ describe("the Smogon Team Dump page", () => {
     vi.unstubAllGlobals();
   });
 
+  describe("left while its list still loads", () => {
+    let listArrives: (() => void) | undefined;
+    beforeEach(async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: string) => {
+          if (String(input).includes("list.php")) {
+            await new Promise<void>((resolve) => (listArrives = resolve));
+          }
+          return answer(input);
+        }),
+      );
+      await open("/smogonDump");
+    });
+
+    it("doesn't call back a visitor whose next page is loading", async () => {
+      let pageArrives: (() => void) | undefined;
+      router.addRoute({
+        path: "/next",
+        component: () =>
+          new Promise((resolve) => {
+            pageArrives = () => resolve({ template: "<p />" });
+          }),
+      });
+      const click = router.push("/next");
+      await flushPromises();
+      listArrives?.();
+      await flushPromises();
+      pageArrives?.();
+      await click;
+      expect(router.currentRoute.value.fullPath).toBe("/next");
+    });
+
+    it("leaves the next page's address alone", async () => {
+      const next = { template: "<p />" };
+      router.addRoute({ path: "/next", component: next });
+      await router.push("/next");
+      // the router goes back to its start when its last app unmounts
+      const dumpPage = wrapper;
+      wrapper = mount(next, { global: { plugins: [router] } });
+      dumpPage.unmount();
+      listArrives?.();
+      await flushPromises();
+      expect(router.currentRoute.value.fullPath).toBe("/next");
+    });
+  });
+
   it("loads Teams by default, expands complete EV/Nature sets, and hides Win % in Stats", async () => {
     await open("/smogonDump");
     expect(router.currentRoute.value.query.d).toBe("gen9ou.json");

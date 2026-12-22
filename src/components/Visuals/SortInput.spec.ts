@@ -1,24 +1,35 @@
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import SortInput from "./SortInput.vue";
 
 describe("SortInput", () => {
-  // This test case is correct, but there is some weirdness going on currently with bootstrap-vue-next
   it("emits a change event with the selected options when an option is added", async () => {
     const wrapper = mount(SortInput);
     const select = wrapper.find("select");
 
     await select.setValue("Date (Asc)");
+    expect(wrapper.emitted("change")).toEqual([[["Date (Asc)"]]]);
 
-    // TODO: Uncomment on next dependency upgrade
-    /*
-      expect(wrapper.emitted("change")).toEqual([[["Date (Asc)"]]]);
+    await select.setValue("Player (Asc)");
+    expect(wrapper.emitted("change")).toEqual([
+      [["Date (Asc)"]],
+      [["Date (Asc)", "Player (Asc)"]],
+    ]);
 
-      await select.setValue("Player (Asc)");
-      expect(wrapper.emitted("change")).toEqual([
-        [["Date (Asc)"]],
-        [["Date (Asc)", "Player (Asc)"]],
-      ]);
-    */
+    await wrapper.find(".list-inline-item button").trigger("click");
+    expect(wrapper.emitted("change")!.at(-1)).toEqual([["Player (Asc)"]]);
+  });
+
+  it("asks for the next option after one is added, instead of showing one that isn't chosen", async () => {
+    const wrapper = mount(SortInput);
+    const select = wrapper.find("select");
+
+    for (const option of ["Date (Asc)", "Player (Asc)"]) {
+      await select.setValue(option);
+      await flushPromises();
+      expect(select.element.selectedOptions[0].textContent).toBe(
+        "Choose a tag...",
+      );
+    }
   });
 
   it("disables an option once it has been added", async () => {

@@ -32,7 +32,7 @@
                 {{ data.item.item }}
               </template>
               <template #cell(moves)="data">
-                {{ data.item.moves.join(", ") }}
+                {{ data.item.moves?.join(", ") }}
               </template>
             </b-table>
 
@@ -57,13 +57,14 @@
                   </p>
                   <p>Winner: {{ replay.winner }}</p>
                   <p>
-                    <b-link :href="replay.link" target="_blank">
+                    <b-link :href="replay.link" target="_blank" rel="noopener">
                       View Replay Link
                     </b-link>
                     <b-link
                       v-if="replay.link"
                       :href="getAnalyzeLink(replay.link)"
                       target="_blank"
+                      rel="noopener"
                       class="ms-3"
                     >
                       Analyze <i-bi-box-arrow-up-right />

@@ -1,59 +1,40 @@
 <template>
   <div>
     <b-navbar toggleable="lg" class="bg-primary" data-bs-theme="dark">
-      <!-- each link goes through the router (navigate): the browser's address alone would leave an
-           extra "/" in its history, which the router then forwards -->
-      <router-link v-slot="{ href, navigate }" to="/" custom>
-        <b-navbar-brand :href="href" @click="navigate"
-          >Showdown Companion</b-navbar-brand
-        >
-      </router-link>
+      <!-- `to` goes through the router: the browser's address alone would leave an extra "/" in its
+           history, which the router then forwards -->
+      <b-navbar-brand to="/">Showdown Companion</b-navbar-brand>
 
-      <b-navbar-toggle target="nav-collapse"></b-navbar-toggle>
+      <!-- the library's button doesn't say whether the menu is open, so it is said here -->
+      <b-navbar-toggle
+        target="nav-collapse"
+        aria-controls="nav-collapse"
+        :aria-expanded="menuOpen"
+      ></b-navbar-toggle>
 
-      <b-collapse id="nav-collapse" is-nav>
+      <b-collapse id="nav-collapse" v-model="menuOpen" is-nav>
         <b-navbar-nav>
           <!-- to "/": the router opens the new Scouter there, or the Classic view for a visitor who chose it -->
-          <router-link v-slot="{ href, navigate, isExactActive }" to="/" custom>
-            <b-nav-item
-              :href="href"
-              :active="
-                isExactActive ||
-                $route.path === '/replayScouter' ||
-                $route.path === '/scouter'
-              "
-              @click="navigate"
-              >Replay Scouter</b-nav-item
-            >
-          </router-link>
-          <router-link
-            v-slot="{ href, navigate, isExactActive }"
+          <b-nav-item
+            to="/"
+            :active="['/replayScouter', '/scouter'].includes($route.path)"
+            >Replay Scouter</b-nav-item
+          >
+          <!-- the Classic view at /tournaments is part of the same entry -->
+          <b-nav-item
             to="/tournamentTeams"
-            custom
+            :active="$route.path === '/tournaments'"
+            >Tournament Teams</b-nav-item
           >
-            <!-- the Classic view at /tournaments is part of the same entry -->
-            <b-nav-item
-              :href="href"
-              :active="isExactActive || $route.path === '/tournaments'"
-              @click="navigate"
-              >Tournament Teams</b-nav-item
-            >
-          </router-link>
-          <router-link
-            v-slot="{ href, navigate, isExactActive }"
+          <b-nav-item
             to="/smogonDump"
-            custom
+            :active="$route.path === '/smogonDumpClassic'"
+            >Smogon Team Dump</b-nav-item
           >
-            <b-nav-item
-              :href="href"
-              :active="isExactActive || $route.path === '/smogonDumpClassic'"
-              @click="navigate"
-              >Smogon Team Dump</b-nav-item
-            >
-          </router-link>
           <b-nav-item
             href="https://fulllifegames.com/Tools/PSDashboard"
             target="_blank"
+            rel="noopener"
             >Analyze Replays</b-nav-item
           >
         </b-navbar-nav>
@@ -63,6 +44,7 @@
           <b-nav-item
             href="https://github.com/FullLifeGames/replay-scouter-app/issues/new"
             target="_blank"
+            rel="noopener"
             title="Report an issue on GitHub"
             ><i-bi-bug aria-hidden="true" /><span class="reportLabel ms-2"
               >Report Issue</span
@@ -98,37 +80,49 @@
                 class="nav-link"
                 href="javascript:;"
                 aria-label="Donate via PayPal"
-                onclick="parentNode.submit();"
+                onclick="parentNode.submit()"
               >
                 <i-bi-paypal />
               </a>
             </form>
           </li>
-          <b-nav-item-dropdown toggle-text="Toggle theme">
+          <b-nav-item-dropdown :toggle-attrs="{ 'aria-label': 'Toggle theme' }">
             <template #button-content>
               <i-bi-circle-half class="toggle-theme" aria-hidden="true" />
               <span class="d-lg-none ms-2">Toggle theme</span>
             </template>
             <b-dropdown-item-button
+              role="menuitemradio"
+              button-class="d-flex align-items-center"
               data-bs-theme-value="light"
+              :active="theme === 'light'"
+              :aria-checked="theme === 'light'"
               @click="setMode('light')"
-              ><i-bi-sun-fill class="me-2 opacity-50 theme-icon" />
+              ><i-bi-sun-fill class="me-2 opacity-50" />
               Light
-              <i-bi-check2 class="ms-auto d-none"
+              <i-bi-check2 v-if="theme === 'light'" class="ms-auto"
             /></b-dropdown-item-button>
             <b-dropdown-item-button
+              role="menuitemradio"
+              button-class="d-flex align-items-center"
               data-bs-theme-value="dark"
+              :active="theme === 'dark'"
+              :aria-checked="theme === 'dark'"
               @click="setMode('dark')"
-              ><i-bi-moon-stars-fill class="me-2 opacity-50 theme-icon" />
+              ><i-bi-moon-stars-fill class="me-2 opacity-50" />
               Dark
-              <i-bi-check2 class="ms-auto d-none"
+              <i-bi-check2 v-if="theme === 'dark'" class="ms-auto"
             /></b-dropdown-item-button>
             <b-dropdown-item-button
+              role="menuitemradio"
+              button-class="d-flex align-items-center"
               data-bs-theme-value="auto"
+              :active="theme === 'auto'"
+              :aria-checked="theme === 'auto'"
               @click="setMode('auto')"
-              ><i-bi-circle-half class="me-2 opacity-50 theme-icon" />
+              ><i-bi-circle-half class="me-2 opacity-50" />
               Auto
-              <i-bi-check2 class="ms-auto d-none"
+              <i-bi-check2 v-if="theme === 'auto'" class="ms-auto"
             /></b-dropdown-item-button>
           </b-nav-item-dropdown>
           <b-nav-item
@@ -148,74 +142,34 @@
 <script lang="ts">
 type Theme = "light" | "dark" | "auto";
 
+const darkSystem = () => globalThis.matchMedia("(prefers-color-scheme: dark)");
+
+/** The theme the visitor chose; without a choice the page follows the system. */
+const readTheme = (): Theme => {
+  const stored = localStorage.getItem("theme");
+  return stored === "light" || stored === "dark" ? stored : "auto";
+};
+
 export default defineComponent({
   name: "NavbarHeader",
+  data() {
+    return { menuOpen: false, theme: readTheme() };
+  },
   mounted() {
-    // From: https://getbootstrap.com/docs/5.3/customize/color-modes/#javascript
-    const storedTheme: Theme | null = localStorage.getItem(
-      "theme",
-    ) as Theme | null;
-
-    this.setTheme(this.getPreferredTheme(storedTheme));
-
-    window
-      .matchMedia("(prefers-color-scheme: dark)")
-      .addEventListener("change", () => {
-        if (storedTheme !== "light" && storedTheme !== "dark") {
-          this.setTheme(this.getPreferredTheme(storedTheme));
-        }
-      });
-
-    window.addEventListener("DOMContentLoaded", () => {
-      this.showActiveTheme(this.getPreferredTheme(storedTheme));
-    });
+    this.applyTheme();
+    darkSystem().addEventListener("change", this.applyTheme);
   },
   methods: {
-    getPreferredTheme(storedTheme: Theme | null) {
-      if (storedTheme) {
-        return storedTheme;
-      }
-
-      return window.matchMedia("(prefers-color-scheme: dark)").matches
-        ? "dark"
-        : "light";
+    setMode(theme: Theme) {
+      localStorage.setItem("theme", theme);
+      this.theme = theme;
+      this.applyTheme();
     },
-    setMode(theme: Theme | null) {
-      if (theme !== null) {
-        localStorage.setItem("theme", theme);
-        this.setTheme(theme);
-        this.showActiveTheme(theme);
-      }
-    },
-    setTheme(theme: Theme) {
-      document.documentElement.dataset.bsTheme =
-        theme === "auto" &&
-        window.matchMedia("(prefers-color-scheme: dark)").matches
-          ? "dark"
-          : theme;
-    },
-    showActiveTheme(theme: Theme) {
-      const activeThemeIcon = document.querySelector(".theme-icon-active use");
-      const buttonToActive = document.querySelector(
-        `[data-bs-theme-value="${theme}"]`,
-      );
-      if (buttonToActive !== null && activeThemeIcon !== null) {
-        const svgQuery = buttonToActive.querySelector("svg use");
-        if (svgQuery !== null) {
-          const svgOfActiveButton = svgQuery.getAttribute("href");
-
-          if (svgOfActiveButton !== null) {
-            for (const element of document.querySelectorAll(
-              "[data-bs-theme-value]",
-            )) {
-              element.classList.remove("active");
-            }
-
-            buttonToActive.classList.add("active");
-            activeThemeIcon.setAttribute("href", svgOfActiveButton);
-          }
-        }
-      }
+    applyTheme() {
+      const dark =
+        this.theme === "dark" ||
+        (this.theme === "auto" && darkSystem().matches);
+      document.documentElement.dataset.bsTheme = dark ? "dark" : "light";
     },
   },
 });

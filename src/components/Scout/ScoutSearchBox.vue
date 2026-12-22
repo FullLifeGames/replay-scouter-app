@@ -210,14 +210,12 @@ const suggestions = computed<Pick[]>(() => {
         generationOf(b.format.id) - generationOf(a.format.id) ||
         a.format.id.length - b.format.id.length,
     );
-  const found = scored.slice(0, 6).map(
-    ({ format }): Pick => ({
-      kind: "Format",
-      value: format.id,
-      label: format.name,
-      detail: format.id,
-    }),
-  );
+  const found = scored.slice(0, 6).map(({ format }): Pick => ({
+    kind: "Format",
+    value: format.id,
+    label: format.name,
+    detail: format.id,
+  }));
   // a Format's id or short name typed in full ("gen5ou", "BW OU") is meant as the Format
   const exact = scored[0]?.rank === 3;
   const player: Pick = {
