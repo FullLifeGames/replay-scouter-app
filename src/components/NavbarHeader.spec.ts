@@ -71,6 +71,40 @@ describe("the navbar", { timeout: 20_000 }, () => {
     vi.unstubAllGlobals();
   });
 
+  it("opens what leaves the site in a new tab, and its own pages in the same one", () => {
+    const { wrapper } = mountNavbar();
+    const links = wrapper.findAll("a[href]").map((link) => ({
+      leaves: link.attributes("href")!.startsWith("http"),
+      target: link.attributes("target"),
+      rel: link.attributes("rel"),
+      name: link.attributes("aria-label") ?? link.text(),
+    }));
+    const leaving = links.filter((link) => link.leaves);
+    expect(leaving.map((link) => link.name)).toEqual([
+      "Analyze Replays",
+      "Report Issue",
+      "YouTube",
+      "Twitter",
+      "GitHub",
+      "FullLifeGames website",
+    ]);
+    for (const { name, target, rel } of leaving) {
+      expect({ target, rel }, name).toEqual({
+        target: "_blank",
+        rel: "noopener",
+      });
+    }
+    for (const { name, target } of links.filter((link) => !link.leaves)) {
+      expect(target ?? "_self", name).toBe("_self");
+    }
+    // PayPal is a form
+    expect(wrapper.get("form").attributes()).toMatchObject({
+      target: "_blank",
+      rel: "noopener",
+    });
+    wrapper.unmount();
+  });
+
   it("opens the new Replay Scouter by default", async () => {
     expect(await followScouterLink()).toEqual({
       path: "/replayScouter",

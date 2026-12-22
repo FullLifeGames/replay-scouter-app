@@ -127,7 +127,10 @@ export type MatchRow = [
   games: number[],
 ];
 
-/** Matches/Formats/<format id>.json and Matches/Tournaments/<tournament id>.json. */
+/**
+ * Matches/Formats/<format id>.json, Matches/Tournaments/<tournament id>.json and, with every Match of one
+ * Player, Matches/Players/<`playerPath`>.json.
+ */
 export interface MatchesFile {
   v: number;
   formats: string[];
@@ -142,6 +145,9 @@ export interface MatchesFile {
   matches: MatchRow[];
 }
 
+/** The site has no such file. */
+export class MissingFileError extends Error {}
+
 /** Reads a file of Matches/ from `base`, its address. */
 export const readFile = async <T extends { v: number }>(
   path: string,
@@ -149,7 +155,10 @@ export const readFile = async <T extends { v: number }>(
 ): Promise<T> => {
   const response = await fetch(base + path);
   if (!response.ok) {
-    throw new Error(`${path} answered with ${response.status}`);
+    const message = `${path} answered with ${response.status}`;
+    throw response.status === 404
+      ? new MissingFileError(message)
+      : new Error(message);
   }
   const file = (await response.json()) as T;
   if (file.v !== fileVersion) {
@@ -162,19 +171,21 @@ export const readFile = async <T extends { v: number }>(
 
 const requests = new Map<string, Promise<unknown>>();
 
-/** Fetches a file of Matches/ once per visit; a failed request is forgotten, so the next call tries again. */
-export const fetchFile = <T extends { v: number }>(
-  path: string,
-): Promise<T> => {
+/** Reads a file once per visit; a failed request is forgotten, so the next call tries again. */
+const once = <T>(path: string, read: () => Promise<T>): Promise<T> => {
   const known = requests.get(path);
   if (known) {
     return known as Promise<T>;
   }
-  const request = readFile<T>(path);
+  const request = read();
   requests.set(path, request);
   request.catch(() => requests.delete(path));
   return request;
 };
+
+/** Fetches a file of Matches/ once per visit. */
+export const fetchFile = <T extends { v: number }>(path: string): Promise<T> =>
+  once(path, () => readFile<T>(path));
 
 export const loadIndex = () => fetchFile<IndexFile>("index.json");
 
@@ -191,3 +202,42 @@ export const loadFormat = (id: string) =>
 
 export const loadTournament = (id: string) =>
   fetchFile<MatchesFile>(`Tournaments/${encodeURIComponent(id)}.json`);
+
+/** The collector writes no file for a Player whose file name would be longer. */
+const longestPlayerFileName = 200;
+
+/**
+ * The file of a Player: the key, in which each UTF-8 byte that is not a-z, 0-9, "-" or "_" becomes "~" and
+ * its two hex digits. Null when that is too long for a file name. The collector names the files the same way
+ * (`MatchFiles.PlayerFileName`).
+ */
+export const playerPath = (key: string): string | null => {
+  let name = "";
+  for (const byte of new TextEncoder().encode(key)) {
+    const character = String.fromCodePoint(byte);
+    name += /[a-z0-9_-]/.test(character)
+      ? character
+      : `~${byte.toString(16).padStart(2, "0")}`;
+  }
+  return name.length > longestPlayerFileName ? null : `Players/${name}.json`;
+};
+
+/** Every Match of a Player, or null if they have no file: their Formats' files hold the Matches too. */
+export const loadPlayerFile = async (
+  key: string,
+): Promise<MatchesFile | null> => {
+  const path = playerPath(key);
+  if (path === null) {
+    return null;
+  }
+  return once(path, async () => {
+    try {
+      return await readFile<MatchesFile>(path);
+    } catch (error) {
+      if (error instanceof MissingFileError) {
+        return null;
+      }
+      throw error;
+    }
+  });
+};

@@ -39,7 +39,8 @@
           >
         </b-navbar-nav>
 
-        <!-- Right aligned nav items -->
+        <!-- Right aligned nav items; an attribute the item doesn't know lands on its <li>, so the links
+             that show only an icon get their name through link-attrs -->
         <b-navbar-nav class="ms-auto">
           <b-nav-item
             href="https://github.com/FullLifeGames/replay-scouter-app/issues/new"
@@ -52,24 +53,31 @@
           >
           <b-nav-item
             href="https://www.youtube.com/user/FullLifeGames"
-            aria-label="YouTube"
+            target="_blank"
+            rel="noopener"
+            :link-attrs="{ 'aria-label': 'YouTube' }"
             ><i-bi-youtube
           /></b-nav-item>
           <b-nav-item
             href="https://twitter.com/fulllifegames"
-            aria-label="Twitter"
+            target="_blank"
+            rel="noopener"
+            :link-attrs="{ 'aria-label': 'Twitter' }"
             ><i-bi-twitter
           /></b-nav-item>
           <b-nav-item
             href="https://github.com/FullLifeGames/replay-scouter-app"
-            aria-label="GitHub"
+            target="_blank"
+            rel="noopener"
+            :link-attrs="{ 'aria-label': 'GitHub' }"
             ><i-bi-github
           /></b-nav-item>
           <li class="nav-item">
             <form
               action="https://www.paypal.com/donate"
               method="post"
-              target="_top"
+              target="_blank"
+              rel="noopener"
             >
               <input
                 type="hidden"
@@ -127,7 +135,9 @@
           </b-nav-item-dropdown>
           <b-nav-item
             href="https://fulllifegames.com"
-            aria-label="FullLifeGames website"
+            target="_blank"
+            rel="noopener"
+            :link-attrs="{ 'aria-label': 'FullLifeGames website' }"
             ><img
               class="img-fluid img-profile rounded-circle mx-auto mb-2 navbarImage profileImage"
               src="https://fulllifegames.com/img/profile.jpg"
