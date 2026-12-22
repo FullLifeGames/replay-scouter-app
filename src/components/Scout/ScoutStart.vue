@@ -149,7 +149,7 @@
           <button
             type="button"
             class="tt-btn primary tt-small"
-            @click="scout.submit()"
+            @click="scout.scout()"
           >
             Scout {{ draft.replays.length }}
             {{ draft.replays.length === 1 ? "replay" : "replays" }}
