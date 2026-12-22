@@ -1,5 +1,9 @@
 <template>
   <div>
+    <p class="small text-end mb-2">
+      <RouterLink to="/tournamentTeams">Try the new Tournament Teams</RouterLink
+      >: both sides of every Match, instant filters, Stats, and shareable links.
+    </p>
     <b-collapse id="collapse-search" v-model="showSearch">
       <TournamentSearchMask @scouting="scouting" />
       <hr />
