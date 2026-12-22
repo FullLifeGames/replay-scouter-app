@@ -128,7 +128,7 @@
                 title="Copy this side's Team as Showdown text"
                 @click="copySide('left', left)"
               >
-                {{ copied === "left" ? "Copied ✓" : "Copy team" }}
+                {{ copyLabel("left", "Copy team") }}
               </button>
             </div>
             <TeamSets
@@ -150,7 +150,7 @@
                 title="Copy this side's Team as Showdown text"
                 @click="copySide('right', right)"
               >
-                {{ copied === "right" ? "Copied ✓" : "Copy team" }}
+                {{ copyLabel("right", "Copy team") }}
               </button>
             </div>
             <TeamSets
@@ -189,6 +189,7 @@ import { endLabels, replayUrl, type GameSide } from "@/tournament/model";
 import type { Highlight } from "@/tournament/useTournamentView";
 import { getAnalyzeLink } from "@/util/dashboardHelper";
 import { teamToText } from "@/util/textHelper";
+import { useCopy } from "@/util/useCopy";
 
 const properties = withDefaults(
   defineProps<{
@@ -260,9 +261,7 @@ const dateOf = (time: number) =>
     year: "numeric",
   });
 
-const copied = ref<"left" | "right" | null>(null);
-let copyTimer: ReturnType<typeof setTimeout> | undefined;
-onBeforeUnmount(() => clearTimeout(copyTimer));
+const { copy, copyLabel } = useCopy();
 
 const copySide = (which: "left" | "right", side: GameSide) => {
   if (!side.team) {
@@ -271,13 +270,6 @@ const copySide = (which: "left" | "right", side: GameSide) => {
   const paste = teamToText(
     toApiTeam({ team: side.team, sides: [side] }, properties.formatName),
   );
-  navigator.clipboard?.writeText(paste).catch(() => {});
-  copied.value = which;
-  clearTimeout(copyTimer);
-  copyTimer = setTimeout(() => {
-    if (copied.value === which) {
-      copied.value = null;
-    }
-  }, 1600);
+  void copy(which, paste);
 };
 </script>

@@ -27,8 +27,13 @@
         :placeholder="rowFilterHint"
         aria-label="Filter the rows"
       />
-      <button v-if="asText" type="button" class="tt-btn" @click="copy(text)">
-        {{ copied ? "Copied ✓" : "Copy text" }}
+      <button
+        v-if="asText"
+        type="button"
+        class="tt-btn"
+        @click="copy('text', text)"
+      >
+        {{ copyLabel("text", "Copy text") }}
       </button>
       <button type="button" class="tt-btn" @click="downloadCsv">
         Download CSV
@@ -190,6 +195,7 @@ import {
 
 import { leaveOutHint, leaveOutKey, leavesOut, leftOut } from "@/util/leaveOut";
 import { scoutingKey, statsContextKey } from "./scouting";
+import { useCopy } from "@/util/useCopy";
 
 const properties = defineProps<{
   sides: GameSide[];
@@ -341,18 +347,7 @@ const pick = (key: string, event?: MouseEvent) => {
   }
 };
 
-const copied = ref(false);
-let copyTimer: ReturnType<typeof setTimeout> | undefined;
-onBeforeUnmount(() => clearTimeout(copyTimer));
-
-const copy = (value: string) => {
-  navigator.clipboard?.writeText(value).catch(() => {});
-  copied.value = true;
-  clearTimeout(copyTimer);
-  copyTimer = setTimeout(() => {
-    copied.value = false;
-  }, 1600);
-};
+const { copy, copyLabel } = useCopy();
 
 const downloadCsv = () => {
   const file =
