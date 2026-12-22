@@ -9,13 +9,13 @@ const Buttons = defineComponent({
   `,
 });
 
-const useClipboard = (clipboard: unknown) =>
+const useClipboard = (clipboard?: Pick<Clipboard, "writeText">) =>
   vi.stubGlobal("navigator", { clipboard });
 const labels = (wrapper: ReturnType<typeof mount>) =>
   wrapper.findAll("button").map((button) => button.text());
 
 describe("a Copy button", () => {
-  const writeText = vi.fn();
+  const writeText = vi.fn<Clipboard["writeText"]>();
 
   beforeEach(() => {
     vi.useFakeTimers();
