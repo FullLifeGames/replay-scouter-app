@@ -572,11 +572,23 @@ const state = computed<DumpState>(() => parseDumpState(route.query));
 const toast = ref<{ text: string; undo: Record<string, string> } | null>(null);
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
+// The list and the search box write the address late. By then the visitor may have opened another page: its
+// address isn't ours to change, and writing ours while that page still loads would call the visitor back.
+let left = false;
+onUnmounted(
+  router.beforeEach((to) => {
+    left = to.path !== "/smogonDump";
+  }),
+);
+
 const update = (
   patch: Partial<DumpState>,
   undoText?: string,
   replace = false,
 ) => {
+  if (left) {
+    return;
+  }
   const before = toDumpQuery(state.value);
   const next = { ...state.value, ...patch };
   const query = toDumpQuery(next);
