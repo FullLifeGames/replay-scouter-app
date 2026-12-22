@@ -98,7 +98,7 @@
                 class="nav-link"
                 href="javascript:;"
                 aria-label="Donate via PayPal"
-                onclick="parentNode.submit();"
+                onclick="parentNode.submit()"
               >
                 <i-bi-paypal />
               </a>
@@ -158,7 +158,7 @@ export default defineComponent({
 
     this.setTheme(this.getPreferredTheme(storedTheme));
 
-    window
+    globalThis
       .matchMedia("(prefers-color-scheme: dark)")
       .addEventListener("change", () => {
         if (storedTheme !== "light" && storedTheme !== "dark") {
@@ -166,7 +166,7 @@ export default defineComponent({
         }
       });
 
-    window.addEventListener("DOMContentLoaded", () => {
+    globalThis.addEventListener("DOMContentLoaded", () => {
       this.showActiveTheme(this.getPreferredTheme(storedTheme));
     });
   },
@@ -176,7 +176,7 @@ export default defineComponent({
         return storedTheme;
       }
 
-      return window.matchMedia("(prefers-color-scheme: dark)").matches
+      return globalThis.matchMedia("(prefers-color-scheme: dark)").matches
         ? "dark"
         : "light";
     },
@@ -190,7 +190,7 @@ export default defineComponent({
     setTheme(theme: Theme) {
       document.documentElement.dataset.bsTheme =
         theme === "auto" &&
-        window.matchMedia("(prefers-color-scheme: dark)").matches
+        globalThis.matchMedia("(prefers-color-scheme: dark)").matches
           ? "dark"
           : theme;
     },

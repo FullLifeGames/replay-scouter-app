@@ -31,8 +31,8 @@
       </div>
       <div class="tt-score">
         <template v-if="known">
-          <span :class="leftWon ? 'w' : 'l'">{{ match.left.wins }}</span
-          ><i>–</i><span class="l">{{ match.right.wins }}</span>
+          <span :class="leftWon ? 'w' : 'l'">{{ match.left.wins }}</span><i>–</i
+          ><span class="l">{{ match.right.wins }}</span>
         </template>
         <i v-else>vs</i>
       </div>

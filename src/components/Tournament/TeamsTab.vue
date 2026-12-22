@@ -138,8 +138,9 @@
                 <div class="tt-label">{{ block.label }}</div>
                 <div class="tt-kv">
                   <div v-for="[name, count] in block.rows" :key="name">
-                    <span>{{ name }}</span
-                    ><span class="tt-muted">{{ count }} of {{ block.of }}</span>
+                    <span>{{ name }}</span><span class="tt-muted"
+                      >{{ count }} of {{ block.of }}</span
+                    >
                   </div>
                 </div>
               </div>

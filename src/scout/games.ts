@@ -170,13 +170,11 @@ export const scoutedGames = (
       turns: read.turns,
       end: read.end,
       teamPreview: read.teamPreview,
-      faints: read.faints.map(
-        (faint): Faint => ({
-          side: indexOf(faint.side) as 0 | 1,
-          pokemon: faint.pokemon,
-          turn: faint.turn,
-        }),
-      ),
+      faints: read.faints.map((faint): Faint => ({
+        side: indexOf(faint.side) as 0 | 1,
+        pokemon: faint.pokemon,
+        turn: faint.turn,
+      })),
     },
   } as Game;
   const gameSides = sides.map(

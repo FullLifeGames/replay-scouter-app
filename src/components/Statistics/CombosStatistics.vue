@@ -206,8 +206,8 @@ defineExpose({ statistics });
 
 <style scoped>
 .statisticsText {
-  font-family: Consolas, Menlo, Monaco, "Lucida Console", "Courier New", Courier,
-    monospace;
+  font-family:
+    Consolas, Menlo, Monaco, "Lucida Console", "Courier New", Courier, monospace;
   font-size: 11px;
 }
 </style>

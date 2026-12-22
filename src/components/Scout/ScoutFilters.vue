@@ -347,16 +347,14 @@ const opponentOptions = (text: string): Suggestion[] => {
         (wanted === "" || toId(row.key).includes(wanted)),
     )
     .slice(0, 20)
-    .map(
-      (row): Suggestion => ({
-        kind: "player",
-        value: row.key,
-        label: row.key,
-        detail:
-          row.decided > 0 ? `${row.won}–${row.decided - row.won}` : undefined,
-        count: row.games,
-      }),
-    );
+    .map((row): Suggestion => ({
+      kind: "player",
+      value: row.key,
+      label: row.key,
+      detail:
+        row.decided > 0 ? `${row.won}–${row.decided - row.won}` : undefined,
+      count: row.games,
+    }));
   const hasExact = matched.some((entry) => toId(entry.value) === wanted);
   if (wanted !== "" && !chosen.has(wanted) && !hasExact) {
     matched.push({

@@ -181,12 +181,7 @@ export const buildPlayers = (file: PlayersFile): Map<string, PlayerEntry> => {
 // ---------------------------------------------------------------- Teams
 
 export type TokenKind =
-  | "pokemon"
-  | "move"
-  | "item"
-  | "ability"
-  | "tera"
-  | "lead";
+  "pokemon" | "move" | "item" | "ability" | "tera" | "lead";
 
 /**
  * What a Team is searched by: "move:earthquake" for a move anywhere on the Team,
