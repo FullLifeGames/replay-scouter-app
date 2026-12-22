@@ -3,15 +3,11 @@ import { ApiScoutingResult, ScoutApi } from "@/api";
 import ScouterSearchMask from "./ScouterSearchMask.vue";
 import { createRouter, createWebHistory } from "vue-router";
 import { routes } from "@/router";
-import VueSelect from "vue-select";
 import useEmitter from "@/plugins/emitter";
 
 describe("ScouterSearchMask.vue", () => {
   let wrapper = mount(ScouterSearchMask, {
     global: {
-      components: {
-        "v-select": VueSelect,
-      },
       plugins: [
         createRouter({
           history: createWebHistory(),
@@ -23,9 +19,6 @@ describe("ScouterSearchMask.vue", () => {
 
   beforeEach(() => {
     const vueConfig = {
-      components: {
-        "v-select": VueSelect,
-      },
       global: {
         plugins: [
           createRouter({
@@ -54,7 +47,7 @@ describe("ScouterSearchMask.vue", () => {
   });
 
   test("enables the scout button when input is provided", async () => {
-    const nameInput = wrapper.find("#name-input input");
+    const nameInput = wrapper.find("#name-input");
     await nameInput.setValue(["user1"]);
     const scoutButton = wrapper.find("#scoutButton");
     expect(scoutButton.attributes("disabled")).toBeFalsy();
@@ -73,7 +66,7 @@ describe("ScouterSearchMask.vue", () => {
       .spyOn(ScoutApi.prototype, "scoutPost")
       .mockResolvedValue(mockScoutingResult);
 
-    const nameInput = wrapper.find("#name-input input");
+    const nameInput = wrapper.find("#name-input");
     await nameInput.setValue(["user1"]);
 
     const scoutButton = wrapper.find("#scoutButton");
@@ -91,7 +84,7 @@ describe("ScouterSearchMask.vue", () => {
       .spyOn(ScoutApi.prototype, "scoutPost")
       .mockResolvedValue({ teams: [] });
 
-    await wrapper.find("#name-input input").setValue(["user1"]);
+    await wrapper.find("#name-input").setValue(["user1"]);
     await wrapper.find(".grouped-input input").setValue(false);
     await wrapper.find("#scoutButton").trigger("click");
 
@@ -101,6 +94,25 @@ describe("ScouterSearchMask.vue", () => {
     ).toStrictEqual(false);
 
     scoutApiSpy.mockRestore();
+  });
+
+  test("every label belongs to a field, so a click on it goes there", () => {
+    const labels = wrapper
+      .findAll("label")
+      .filter((label) => label.classes("fw-bold"));
+    expect(labels.map((label) => label.text())).toEqual([
+      "Names",
+      "Tiers",
+      "Opponents",
+      "Replays",
+      "Date Filters",
+      "Grouped",
+    ]);
+    for (const label of labels) {
+      const field = wrapper.find(`#${label.attributes("for")}`);
+      expect(field.exists(), label.text()).toBe(true);
+      expect(field.element.matches("input, textarea"), label.text()).toBe(true);
+    }
   });
 
   test("sets the links correctly when input changes", async () => {

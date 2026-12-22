@@ -18,8 +18,8 @@
               scoutGetRequest.users !== null &&
               scoutGetRequest.users !== undefined
             "
-            id="name-input"
             v-model="scoutGetRequest.users"
+            input-id="name-input"
             :add-on-change="true"
             placeholder="Optional: User Definition (e.g. 'fulllifegames' or 'fulllifegames,fulllifegamer')"
             separator=",;"
@@ -39,8 +39,8 @@
               scoutGetRequest.tiers !== null &&
               scoutGetRequest.tiers !== undefined
             "
-            id="tier-input"
             v-model="selectedTiers"
+            input-id="tier-input"
             :options="tierOptions"
             placeholder="Optional: Search for a Tier Definition (e.g. '[Gen 9] OU' or add one with 'gen9ou')"
             :taggable="true"
@@ -60,8 +60,8 @@
               scoutGetRequest.opponents !== null &&
               scoutGetRequest.opponents !== undefined
             "
-            id="opponents-input"
             v-model="scoutGetRequest.opponents"
+            input-id="opponents-input"
             :add-on-change="true"
             placeholder="Optional: Opponent Definition (e.g. 'patlop2307' or 'patlop2307,Fantos13')"
             separator=",;"
@@ -111,6 +111,7 @@
         description="Select if the replays should be grouped by team"
       >
         <BFormCheckbox
+          id="grouped-input"
           v-model="scoutGetRequest.grouped"
           :unchecked-value="false"
           size="lg"

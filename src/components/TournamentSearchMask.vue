@@ -9,6 +9,7 @@
     >
       <SearchSelect
         v-model="selectedOptions"
+        input-id="tournament-input"
         :options="options"
         placeholder="Search for Smogon Tournaments"
         :taggable="false"

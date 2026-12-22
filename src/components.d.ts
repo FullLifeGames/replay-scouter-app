@@ -99,6 +99,7 @@ declare module 'vue' {
     SortControl: typeof import('./components/Tournament/SortControl.vue')['default']
     SortInput: typeof import('./components/Visuals/SortInput.vue')['default']
     SpritesRenderer: typeof import('./components/Visuals/SpritesRenderer.vue')['default']
+    StatisticsText: typeof import('./components/Statistics/StatisticsText.vue')['default']
     StatsOverview: typeof import('./components/Tournament/StatsOverview.vue')['default']
     StatsTab: typeof import('./components/Tournament/StatsTab.vue')['default']
     StatsTable: typeof import('./components/Tournament/StatsTable.vue')['default']

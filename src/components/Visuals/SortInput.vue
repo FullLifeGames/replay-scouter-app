@@ -6,15 +6,7 @@
     label-for="sort-input"
     description="Select your sorting options for the content down below"
   >
-    <!-- Prop `add-on-change` is needed to enable adding tags via the `change` event -->
-    <b-form-tags
-      id="sort-input"
-      v-model="values"
-      size="lg"
-      add-on-change
-      no-outer-focus
-      @change="change"
-    >
+    <b-form-tags v-model="values" size="lg" no-outer-focus>
       <template #default="{ disabled }">
         <ul v-if="values.length > 0" class="list-inline d-inline-block mb-2">
           <li v-for="tag in values" :key="tag" class="list-inline-item">
@@ -27,13 +19,15 @@
           </li>
         </ul>
         <b-form-select
+          id="sort-input"
+          :model-value="chosen"
           :disabled="disabled || availableOptions.length === 0"
           :options="availableOptions"
           @update:model-value="inputOption"
         >
           <template #first>
             <!-- This is required to prevent bugs with Safari -->
-            <option disabled value="">Choose a tag...</option>
+            <option disabled :value="null">Choose a tag...</option>
           </template>
         </b-form-select>
       </template>
@@ -69,13 +63,19 @@ const availableOptions = computed(() =>
   options.value.filter((opt) => !values.value.includes(opt)),
 );
 
-const change = () => {
-  emit("change", values.value);
-};
-const inputOption = (option: SortOptions | SortOptions[] | null) => {
-  if (option !== null && !Array.isArray(option)) {
-    values.value.push(option);
+watch(values, () => emit("change", [...values.value]), { deep: true });
+
+// The box only adds: the option goes to the tags above it, and the box asks for the next one. It has to
+// take the option first, or the browser shows the one that moved into its place as if it were chosen.
+const chosen = ref<SortOptions | null>(null);
+const inputOption = async (option: SortOptions | SortOptions[] | null) => {
+  if (option === null || Array.isArray(option)) {
+    return;
   }
+  chosen.value = option;
+  values.value.push(option);
+  await nextTick();
+  chosen.value = null;
 };
 const removeTag = (option: SortOptions) => {
   values.value.splice(values.value.indexOf(option), 1);
