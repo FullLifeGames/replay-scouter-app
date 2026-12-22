@@ -252,6 +252,44 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@floating-ui/core@npm:^1.8.0, @floating-ui/core@npm:^1.8.1":
+  version: 1.8.1
+  resolution: "@floating-ui/core@npm:1.8.1"
+  dependencies:
+    "@floating-ui/utils": "npm:^0.2.13"
+  checksum: 10/3c1af95ac3107f1c3caf295f398e59e2879ecf039f44a9974bdc688b472e1c278bdc817988a50d78c74e140dc84cdca78a69a8e9304823ab01d70f88f62cfe19
+  languageName: node
+  linkType: hard
+
+"@floating-ui/dom@npm:^1.8.1":
+  version: 1.8.1
+  resolution: "@floating-ui/dom@npm:1.8.1"
+  dependencies:
+    "@floating-ui/core": "npm:^1.8.1"
+    "@floating-ui/utils": "npm:^0.2.13"
+  checksum: 10/94b65210e49957651d91414297c94f75771e46cb9999d8cca110bcc952d94a1903553185fe9a6fccbcba496f86af414145f4a713a1437ecc31e7b5e05e313123
+  languageName: node
+  linkType: hard
+
+"@floating-ui/utils@npm:^0.2.13":
+  version: 0.2.13
+  resolution: "@floating-ui/utils@npm:0.2.13"
+  checksum: 10/3e850f2c661a8fd9c681bb7158c31a0b46a2b7ae9c826e58d59fe56980e671853aa89b31b1ea68efd7bcf1b18d4815147ea643818d8abf40a6feb0bc9d0a1720
+  languageName: node
+  linkType: hard
+
+"@floating-ui/vue@npm:^2.0.1":
+  version: 2.0.2
+  resolution: "@floating-ui/vue@npm:2.0.2"
+  dependencies:
+    "@floating-ui/dom": "npm:^1.8.1"
+    "@floating-ui/utils": "npm:^0.2.13"
+  peerDependencies:
+    vue: ">=3.3.0"
+  checksum: 10/fe2ff5286db844ba479bb60d27a3150db31f73b063ba23190db80cecf906795594e7cf9dd71abca6342dcd110646eae83cc2258c1eb50d54cbcdd1669c9fa84d
+  languageName: node
+  linkType: hard
+
 "@fulllifegames/replay-scout@npm:^1.2.3":
   version: 1.2.3
   resolution: "@fulllifegames/replay-scout@npm:1.2.3"
@@ -332,6 +370,24 @@ __metadata:
     "@iconify/types": "npm:^2.0.0"
     import-meta-resolve: "npm:^4.2.0"
   checksum: 10/5f2e83f83b88b180fa7cce616bc744cb5c5e69aae372c1cc6d7308d01466837a907e8f94e5dece290aeca87074f2002139abda0795377d314e5e90cfff5762e4
+  languageName: node
+  linkType: hard
+
+"@internationalized/date@npm:^3.5.0":
+  version: 3.12.4
+  resolution: "@internationalized/date@npm:3.12.4"
+  dependencies:
+    "@swc/helpers": "npm:^0.5.0"
+  checksum: 10/002c10b4cf93d87fbeef83faa232a957f5e04d7e5a1c967db40abbf78a02ac6b61328ce447ada3d6dfb875fbf31acf146625e90d7586d04a43d88759ebfbcca1
+  languageName: node
+  linkType: hard
+
+"@internationalized/number@npm:^3.5.0":
+  version: 3.6.10
+  resolution: "@internationalized/number@npm:3.6.10"
+  dependencies:
+    "@swc/helpers": "npm:^0.5.0"
+  checksum: 10/300ae347073bd3e21eb44dd40fa16cbe827adf1eeb8f7afef61ae448cb68ebd77d3b79216caf26674bf7adf5f82859df7796adc6dd341a6e2459fb92df7dd162
   languageName: node
   linkType: hard
 
@@ -696,6 +752,31 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@swc/helpers@npm:^0.5.0":
+  version: 0.5.24
+  resolution: "@swc/helpers@npm:0.5.24"
+  checksum: 10/8e42d7b15d173c54003f4e66bd9d4bf120f6a5a662d232f942e528aaf057fc4ef176e562967c4fa05cf38bd85fa4b21ddb9a512016ebd74996eb0c9e3a4a7fad
+  languageName: node
+  linkType: hard
+
+"@tanstack/virtual-core@npm:3.22.2":
+  version: 3.22.2
+  resolution: "@tanstack/virtual-core@npm:3.22.2"
+  checksum: 10/eaab44aa046cd69cfbea5bbdd29bda0bce8f0dd3d8760daff9591eb18d94e1f3000dbb41a84d2959455e67d1dd2bc0879aeadbbf43db9bc1d365bbcdc4039638
+  languageName: node
+  linkType: hard
+
+"@tanstack/vue-virtual@npm:^3.12.0":
+  version: 3.14.4
+  resolution: "@tanstack/vue-virtual@npm:3.14.4"
+  dependencies:
+    "@tanstack/virtual-core": "npm:3.22.2"
+  peerDependencies:
+    vue: ^2.7.0 || ^3.0.0
+  checksum: 10/cb90904a281f1cef3512acf73d0e9b751e071441fc4b62738d7c7aee4cf136e9eaaec23db8c170a849fff700b542e17b961c6509c2684ccae39e268456cec777
+  languageName: node
+  linkType: hard
+
 "@tootallnate/once@npm:1":
   version: 1.1.2
   resolution: "@tootallnate/once@npm:1.1.2"
@@ -787,10 +868,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/web-bluetooth@npm:^0.0.20":
-  version: 0.0.20
-  resolution: "@types/web-bluetooth@npm:0.0.20"
-  checksum: 10/2faa323e5c994e9468fff4675e3b6d35f3730eb4dc7c761d02267fb6246dbfd659fd8f3583db0872aae05b3ee139799c25655bbe79bf1b56c08c06e665db814b
+"@types/web-bluetooth@npm:^0.0.21":
+  version: 0.0.21
+  resolution: "@types/web-bluetooth@npm:0.0.21"
+  checksum: 10/f8796dc9f67ee556a2c895ee7d6c4f62b2a8c52963c3d5e81a2938d3313130f9f7330ff82a6a3dceb63217ba615020e1d4cca8842d469ba6d8ac782853d47d0d
   languageName: node
   linkType: hard
 
@@ -1296,31 +1377,110 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@vueuse/core@npm:^10.11.1":
-  version: 10.11.1
-  resolution: "@vueuse/core@npm:10.11.1"
+"@vueuse/core@npm:14.4.0, @vueuse/core@npm:^14.1.0":
+  version: 14.4.0
+  resolution: "@vueuse/core@npm:14.4.0"
   dependencies:
-    "@types/web-bluetooth": "npm:^0.0.20"
-    "@vueuse/metadata": "npm:10.11.1"
-    "@vueuse/shared": "npm:10.11.1"
-    vue-demi: "npm:>=0.14.8"
-  checksum: 10/bbebdcd1ef0a77437cf2432062bb57c13e0afdadc474861ddad7ce343a8638778c5e54ad302c80e1d4351d4bdaf43501dc5937185e08d257fd000bdfea4ecb36
+    "@types/web-bluetooth": "npm:^0.0.21"
+    "@vueuse/metadata": "npm:14.4.0"
+    "@vueuse/shared": "npm:14.4.0"
+  peerDependencies:
+    vue: ^3.5.0
+  checksum: 10/51f5fb8a27800e6a16eea55edf5b3600acc6438ad6fe05b7f56650f1d382561be86691c2d59a10f20f5731d7313f8208b98aee0e9b59947972bdc4bd40dcccd2
   languageName: node
   linkType: hard
 
-"@vueuse/metadata@npm:10.11.1":
-  version: 10.11.1
-  resolution: "@vueuse/metadata@npm:10.11.1"
-  checksum: 10/20336a05eb4945c1486d5e0a81c91a8ba08137f567b86d2bc1171af36d916c56d30166163016ed64642cce904cad1af09332655f7f0178eb5f2c65e54f648b4f
+"@vueuse/core@npm:~14.2.1":
+  version: 14.2.1
+  resolution: "@vueuse/core@npm:14.2.1"
+  dependencies:
+    "@types/web-bluetooth": "npm:^0.0.21"
+    "@vueuse/metadata": "npm:14.2.1"
+    "@vueuse/shared": "npm:14.2.1"
+  peerDependencies:
+    vue: ^3.5.0
+  checksum: 10/9ef2a2e293620bf4862eb5424d289d3e2e0eab1f94158bae445a9b2641f27c6adb49aed71f717e436a5669d0038d6b126d9dafaa4843486d5cb5184729ae381d
   languageName: node
   linkType: hard
 
-"@vueuse/shared@npm:10.11.1":
-  version: 10.11.1
-  resolution: "@vueuse/shared@npm:10.11.1"
+"@vueuse/integrations@npm:^14.4.0":
+  version: 14.4.0
+  resolution: "@vueuse/integrations@npm:14.4.0"
   dependencies:
-    vue-demi: "npm:>=0.14.8"
-  checksum: 10/5d8c28ed441a66b200c76ab44b6dbc6af152a6cecc527a1f4f645d95547e1de65e4b99e16d25f77609cb146e9e4b4961b260fe723043b08ab198e88ed1d47f4e
+    "@vueuse/core": "npm:14.4.0"
+    "@vueuse/shared": "npm:14.4.0"
+  peerDependencies:
+    async-validator: ^4
+    axios: ^1
+    change-case: ^5
+    drauu: ^0.4
+    focus-trap: ^7 || ^8
+    fuse.js: ^7
+    idb-keyval: ^6
+    jwt-decode: ^4
+    nprogress: ^0.2
+    qrcode: ^1.5
+    sortablejs: ^1
+    universal-cookie: ^7 || ^8
+    vue: ^3.5.0
+  peerDependenciesMeta:
+    async-validator:
+      optional: true
+    axios:
+      optional: true
+    change-case:
+      optional: true
+    drauu:
+      optional: true
+    focus-trap:
+      optional: true
+    fuse.js:
+      optional: true
+    idb-keyval:
+      optional: true
+    jwt-decode:
+      optional: true
+    nprogress:
+      optional: true
+    qrcode:
+      optional: true
+    sortablejs:
+      optional: true
+    universal-cookie:
+      optional: true
+  checksum: 10/a45a0a6b5a3478654ebf62a71072dd86f85056a1b7091b6f7b8d9c0a82fe5c6afd0929bb4fcfcb0b037b34c97cb755b514738a5db2ed8b51e428a19011d0f1d5
+  languageName: node
+  linkType: hard
+
+"@vueuse/metadata@npm:14.2.1":
+  version: 14.2.1
+  resolution: "@vueuse/metadata@npm:14.2.1"
+  checksum: 10/0df90e1eb15b94e559ca7c398950ade6a255ee01cd10fb4711372c9e74f2f93448ecca672ba6ea8bd7eec80b472cb09bf4ddfe479a95919024a9c7adb14331f1
+  languageName: node
+  linkType: hard
+
+"@vueuse/metadata@npm:14.4.0":
+  version: 14.4.0
+  resolution: "@vueuse/metadata@npm:14.4.0"
+  checksum: 10/5a9442f85272e724a96e8addb8ba1e80afee29fc7ab871f24367947510d5197e865e9b481e0281d6b8e77d48ded41d73c63c57d9571709c999850e2cffc2c884
+  languageName: node
+  linkType: hard
+
+"@vueuse/shared@npm:14.2.1":
+  version: 14.2.1
+  resolution: "@vueuse/shared@npm:14.2.1"
+  peerDependencies:
+    vue: ^3.5.0
+  checksum: 10/813955ddf6c943a4939fcaf9d24582c7e36c9bb5ca148513d486eb3b737822be8b56e70a37c4a593c973b5eb563868f45cb34a45e8d5f27af9ac7a18ec115d02
+  languageName: node
+  linkType: hard
+
+"@vueuse/shared@npm:14.4.0, @vueuse/shared@npm:^14.1.0":
+  version: 14.4.0
+  resolution: "@vueuse/shared@npm:14.4.0"
+  peerDependencies:
+    vue: ^3.5.0
+  checksum: 10/f68ae6e5e5f569e82a1002aba9761b0b90eb403f188d505c459df86b453fbf98e99e9634749b318a93d81b5198d42d294b477ae2a986eaa603591916b756096b
   languageName: node
   linkType: hard
 
@@ -1465,6 +1625,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"aria-hidden@npm:^1.2.4":
+  version: 1.2.6
+  resolution: "aria-hidden@npm:1.2.6"
+  dependencies:
+    tslib: "npm:^2.0.0"
+  checksum: 10/1914e5a36225dccdb29f0b88cc891eeca736cdc5b0c905ab1437b90b28b5286263ed3a221c75b7dc788f25b942367be0044b2ac8ccf073a72e07a50b1d964202
+  languageName: node
+  linkType: hard
+
 "array-union@npm:^2.1.0":
   version: 2.1.0
   resolution: "array-union@npm:2.1.0"
@@ -1545,12 +1714,27 @@ __metadata:
   languageName: node
   linkType: hard
 
-"bootstrap-vue-next@npm:^0.24.23":
-  version: 0.24.23
-  resolution: "bootstrap-vue-next@npm:0.24.23"
+"bootstrap-vue-next@npm:^1.5.0":
+  version: 1.5.0
+  resolution: "bootstrap-vue-next@npm:1.5.0"
+  dependencies:
+    "@floating-ui/core": "npm:^1.8.0"
+    "@floating-ui/vue": "npm:^2.0.1"
+    "@vueuse/core": "npm:~14.2.1"
+    "@vueuse/integrations": "npm:^14.4.0"
+    focus-trap: "npm:^8.2.2"
+    reka-ui: "npm:^2.10.3"
   peerDependencies:
-    vue: ^3.5.3
-  checksum: 10/316ad1d7eefc44f4f3d9aa96387ae713cd7aa93fba8f792c7f8808e743c9ecc4a70fab5c9fd14816bd0802871b90b1132bbd382cf154e21829b6f94969e6a3ae
+    "@internationalized/date": "*"
+    bootstrap: ^5.3.0
+    vue: ^3.5.13
+    vue-router: "*"
+  peerDependenciesMeta:
+    "@internationalized/date":
+      optional: true
+    vue-router:
+      optional: true
+  checksum: 10/8550a1a37b8ac43923951bdfd317179e56883bf0f4804e1a9a15155073364a8d6e768e1a6a28137ef60ed9fccb91f7fd0f1bdd1c3368cdcd6f3f6671775c5a03
   languageName: node
   linkType: hard
 
@@ -1979,6 +2163,13 @@ __metadata:
   version: 3.0.0
   resolution: "define-lazy-prop@npm:3.0.0"
   checksum: 10/f28421cf9ee86eecaf5f3b8fe875f13d7009c2625e97645bfff7a2a49aca678270b86c39f9c32939e5ca7ab96b551377ed4139558c795e076774287ad3af1aa4
+  languageName: node
+  linkType: hard
+
+"defu@npm:^6.1.5":
+  version: 6.1.7
+  resolution: "defu@npm:6.1.7"
+  checksum: 10/09480a5fbe6318f622f30017f9386df6ae92ed895fb1ccc61e1ff0d5016b28a321c751749fdd52c996ddd4eafc2c95b77dc0c8cc109881a231c23c7fd630deb9
   languageName: node
   linkType: hard
 
@@ -2623,6 +2814,15 @@ __metadata:
   version: 3.6.1
   resolution: "flatted@npm:3.6.1"
   checksum: 10/c3985a7dca7481b35533c2d76c78f21d2e79a5fa453b54af0511cd01bbf135adbc5a660952529fc5b4b18150cea8e3fd03124c6ba169c415d93780c7940d2a95
+  languageName: node
+  linkType: hard
+
+"focus-trap@npm:^8.2.2":
+  version: 8.2.6
+  resolution: "focus-trap@npm:8.2.6"
+  dependencies:
+    tabbable: "npm:^6.5.2"
+  checksum: 10/93e285b457ace323a641e3ef234d8a1509d18502f3965e61948acf24c456878a455e1d0e6747654954c818eccc16b130e66709d99d115c9113fa3698ae2d8d19
   languageName: node
   linkType: hard
 
@@ -3899,6 +4099,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"ohash@npm:^2.0.11":
+  version: 2.0.12
+  resolution: "ohash@npm:2.0.12"
+  checksum: 10/442550481dc6e929a1e55963844eccaabd2eb402f2fe8a61ac9d88b0f6bf8d8d1c91d4461fab99d871b52690644f9b28ac3d521e256bb5ac30101f0228070aa2
+  languageName: node
+  linkType: hard
+
 "once@npm:^1.3.0":
   version: 1.4.0
   resolution: "once@npm:1.4.0"
@@ -4333,6 +4540,25 @@ __metadata:
   languageName: node
   linkType: hard
 
+"reka-ui@npm:^2.10.3":
+  version: 2.12.0
+  resolution: "reka-ui@npm:2.12.0"
+  dependencies:
+    "@floating-ui/vue": "npm:^2.0.1"
+    "@internationalized/date": "npm:^3.5.0"
+    "@internationalized/number": "npm:^3.5.0"
+    "@tanstack/vue-virtual": "npm:^3.12.0"
+    "@vueuse/core": "npm:^14.1.0"
+    "@vueuse/shared": "npm:^14.1.0"
+    aria-hidden: "npm:^1.2.4"
+    defu: "npm:^6.1.5"
+    ohash: "npm:^2.0.11"
+  peerDependencies:
+    vue: ">= 3.5.22"
+  checksum: 10/5033706bee6506c5ed3dc0b3553549bc24e3b520d690031a08e4ef5b9ba331167a088434b903319b6ea89f6dbd1cc07a0a56be0e5eb107c537344fb3d4432a4a
+  languageName: node
+  linkType: hard
+
 "resolve-from@npm:^4.0.0":
   version: 4.0.0
   resolution: "resolve-from@npm:4.0.0"
@@ -4479,9 +4705,9 @@ __metadata:
     "@vue/eslint-config-typescript": "npm:^13.0.0"
     "@vue/runtime-dom": "npm:^3.5.48"
     "@vue/test-utils": "npm:^2.6.0"
-    "@vueuse/core": "npm:^10.11.1"
+    "@vueuse/core": "npm:~14.2.1"
     bootstrap: "npm:^5.3.9"
-    bootstrap-vue-next: "npm:^0.24.23"
+    bootstrap-vue-next: "npm:^1.5.0"
     chart.js: "npm:^4.6.3"
     chartjs-adapter-luxon: "npm:^1.3.1"
     eslint: "npm:^9.39.5"
@@ -4826,6 +5052,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"tabbable@npm:^6.5.2":
+  version: 6.5.3
+  resolution: "tabbable@npm:6.5.3"
+  checksum: 10/17ee7611f2eeb8d28cb52fb75c457d135140d3772789d9a8decc4e3ed987b7b9ef17781c851125f364058d449e3bbecf398b941b2d11182cd232b5a44f0f87d0
+  languageName: node
+  linkType: hard
+
 "tar@npm:^6.0.2, tar@npm:^6.1.2":
   version: 6.2.1
   resolution: "tar@npm:6.2.1"
@@ -4952,6 +5185,13 @@ __metadata:
   version: 1.2.0
   resolution: "ts-chacha20@npm:1.2.0"
   checksum: 10/13fcd1d2c6615a4d098c8df12b03abc61d03160742c2e33989c714217cabf25a05e3f54ee9cd6132e632028eaa0b2938227a24a396b95b5fbad66b89c6f4d41e
+  languageName: node
+  linkType: hard
+
+"tslib@npm:^2.0.0":
+  version: 2.9.1
+  resolution: "tslib@npm:2.9.1"
+  checksum: 10/20aa8c3282c88f8dd1bf0a62c5b1aa03b35998cbc6db4780f6e84d593ba4ffe232bd967916c6e0f96b9e5d719dade9e329d1b2cfede31043481d8fd13f10ca5f
   languageName: node
   linkType: hard
 
@@ -5385,22 +5625,6 @@ __metadata:
   version: 3.4.3
   resolution: "vue-component-type-helpers@npm:3.4.3"
   checksum: 10/544fac9a382b92f6a7ce46c19327a68ea5d2c91e4a8f98f92232ead41f41bdbc7f9dfbe2805063ccb20cafad69ab8bbb3c02077ff6c6650a317405bbe498410b
-  languageName: node
-  linkType: hard
-
-"vue-demi@npm:>=0.14.8":
-  version: 0.14.8
-  resolution: "vue-demi@npm:0.14.8"
-  peerDependencies:
-    "@vue/composition-api": ^1.0.0-rc.1
-    vue: ^3.0.0-0 || ^2.6.0
-  peerDependenciesMeta:
-    "@vue/composition-api":
-      optional: true
-  bin:
-    vue-demi-fix: bin/vue-demi-fix.js
-    vue-demi-switch: bin/vue-demi-switch.js
-  checksum: 10/88af227aa3a83607584c4f614efee9ac2fb8ea124db85f2f88bab62382cdfbd6611d9d2489ca757d3518afc7df7ea69257bf182705d20e473404e64959e9f838
   languageName: node
   linkType: hard
 

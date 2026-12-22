@@ -86,6 +86,23 @@ describe("ScouterSearchMask.vue", () => {
     scoutApiSpy.mockRestore();
   });
 
+  test("asks for single replays when Grouped is unticked", async () => {
+    const scoutApiSpy = vitest
+      .spyOn(ScoutApi.prototype, "scoutPost")
+      .mockResolvedValue({ teams: [] });
+
+    await wrapper.find("#name-input input").setValue(["user1"]);
+    await wrapper.find(".grouped-input input").setValue(false);
+    await wrapper.find("#scoutButton").trigger("click");
+
+    // not null: the API and a shared link would both read that as grouped
+    expect(
+      scoutApiSpy.mock.calls[0][0].apiScoutingRequest?.grouped,
+    ).toStrictEqual(false);
+
+    scoutApiSpy.mockRestore();
+  });
+
   test("sets the links correctly when input changes", async () => {
     const replaysInput = wrapper.find("#replays-input");
     await replaysInput.setValue("https://replay1.com\nhttps://replay2.com");

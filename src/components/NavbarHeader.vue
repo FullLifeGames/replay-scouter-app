@@ -9,9 +9,14 @@
         >
       </router-link>
 
-      <b-navbar-toggle target="nav-collapse"></b-navbar-toggle>
+      <!-- the library's button doesn't say whether the menu is open, so it is said here -->
+      <b-navbar-toggle
+        target="nav-collapse"
+        aria-controls="nav-collapse"
+        :aria-expanded="menuOpen"
+      ></b-navbar-toggle>
 
-      <b-collapse id="nav-collapse" is-nav>
+      <b-collapse id="nav-collapse" v-model="menuOpen" is-nav>
         <b-navbar-nav>
           <!-- to "/": the router opens the new Scouter there, or the Classic view for a visitor who chose it -->
           <router-link v-slot="{ href, navigate, isExactActive }" to="/" custom>
@@ -54,6 +59,7 @@
           <b-nav-item
             href="https://fulllifegames.com/Tools/PSDashboard"
             target="_blank"
+            rel="noopener"
             >Analyze Replays</b-nav-item
           >
         </b-navbar-nav>
@@ -63,6 +69,7 @@
           <b-nav-item
             href="https://github.com/FullLifeGames/replay-scouter-app/issues/new"
             target="_blank"
+            rel="noopener"
             title="Report an issue on GitHub"
             ><i-bi-bug aria-hidden="true" /><span class="reportLabel ms-2"
               >Report Issue</span
@@ -150,6 +157,9 @@ type Theme = "light" | "dark" | "auto";
 
 export default defineComponent({
   name: "NavbarHeader",
+  data() {
+    return { menuOpen: false };
+  },
   mounted() {
     // From: https://getbootstrap.com/docs/5.3/customize/color-modes/#javascript
     const storedTheme: Theme | null = localStorage.getItem(

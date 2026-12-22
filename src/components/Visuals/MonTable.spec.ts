@@ -154,6 +154,40 @@ describe("MonTable.vue", () => {
     }
   });
 
+  it("sorts by a Team's Pokémon in both directions, with its empty places last", async () => {
+    const wrapper = mount(MonTable, {
+      props: {
+        scoutingResult: null,
+        teams: mockTeams,
+      },
+    });
+    const secondTeam = () =>
+      wrapper
+        .findAll("tbody > tr > td:nth-child(2)")
+        .map((cell) => cell.text());
+    const header = wrapper.findAll("thead th")[1];
+
+    await header.trigger("click");
+    expect(secondTeam()).toEqual([
+      "Alakazam",
+      "Blastoise",
+      "Venusaur",
+      "",
+      "",
+      "",
+    ]);
+
+    await header.trigger("click");
+    expect(secondTeam()).toEqual([
+      "Venusaur",
+      "Blastoise",
+      "Alakazam",
+      "",
+      "",
+      "",
+    ]);
+  });
+
   it("renders SpritesRenderer component in table cells", () => {
     const wrapper = mount(MonTable, {
       props: {

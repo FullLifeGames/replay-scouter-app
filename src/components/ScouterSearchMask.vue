@@ -112,6 +112,7 @@
       >
         <BFormCheckbox
           v-model="scoutGetRequest.grouped"
+          :unchecked-value="false"
           size="lg"
         ></BFormCheckbox>
       </b-form-group>

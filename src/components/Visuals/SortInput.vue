@@ -48,7 +48,7 @@ const emit = defineEmits<{
   (event: "change", values: SortOptions[]): void;
 }>();
 
-// From: https://bootstrap-vue.github.io/bootstrap-vue-next/components/FormTags.html#using-custom-form-components
+// From: https://bootstrap-vue-next.github.io/bootstrap-vue-next/docs/components/form-tags.html
 const options = ref<SortOptions[]>([
   "Date (Asc)",
   "Date (Desc)",
@@ -72,8 +72,10 @@ const availableOptions = computed(() =>
 const change = () => {
   emit("change", values.value);
 };
-const inputOption = (option: SortOptions) => {
-  values.value.push(option);
+const inputOption = (option: SortOptions | SortOptions[] | null) => {
+  if (option !== null && !Array.isArray(option)) {
+    values.value.push(option);
+  }
 };
 const removeTag = (option: SortOptions) => {
   values.value.splice(values.value.indexOf(option), 1);

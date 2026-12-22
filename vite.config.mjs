@@ -9,7 +9,7 @@ import IconsResolver from "unplugin-icons/resolver";
 import AutoImport from "unplugin-auto-import/vite";
 import { Dex, toID } from "@pkmn/sim";
 
-import { BootstrapVueNextResolver } from "bootstrap-vue-next";
+import { BootstrapVueNextResolver } from "bootstrap-vue-next/resolvers";
 
 // Mods in @pkmn/mods whose formats Showdown doesn't offer anymore
 const skippedMods = new Set(["gen9dlc1"]);
