@@ -11,5 +11,6 @@ The Tournament Teams view searches Matches, Teams and Players across all Smogon 
 
 - A search needs at least one Format, or a Tournament or Player that narrows it: all Formats together are too large to load at once.
 - A whole Format is downloaded before it can be searched. The largest, [Gen 9] OU, is estimated at 6.7 MB, or 1.6 MB compressed, so the site has to serve JSON compressed.
+- A Player can have played dozens of Formats, whose files came to 28 MB compressed for one of them. So every Player has a file of their own with all their Matches, at most a few hundred kB compressed; each Match is stored four times (Format, Tournament and both Players), which doubles the folder to some 800 MB. Where a Player has no file, the app reads their Formats.
 - The file layout is a contract between the collector and the app: changing it means changing both.
 - The data is as fresh as the last nightly run.

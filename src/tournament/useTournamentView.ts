@@ -20,6 +20,7 @@ import useEmitter from "@/plugins/emitter";
 import {
   loadFormat,
   loadIndex,
+  loadPlayerFile,
   loadPlayers,
   loadTournament,
   loadTournaments,
@@ -136,7 +137,10 @@ export interface TournamentView {
   directory: ShallowRef<Directory | null>;
   players: ShallowRef<Map<string, PlayerEntry> | null>;
   loading: Ref<boolean>;
-  /** How many of a Player's Formats are loaded; the Matches of those are shown already. */
+  /**
+   * How many of a Player's Formats are loaded, for a Player without a file of their own; the Matches of
+   * those are shown already.
+   */
   progress: ShallowRef<{ loaded: number; total: number } | null>;
   failure: Ref<string | null>;
   /**
@@ -290,6 +294,12 @@ export const provideTournamentView = (): TournamentView => {
   const directory = shallowRef<Directory | null>(null);
   const players = shallowRef<Map<string, PlayerEntry> | null>(null);
   const matches = shallowRef<Match[]>([]);
+  /** What `matches` holds in full: a source like those of `narrowed`, a Player's without the Formats. */
+  let shown = "";
+  const show = (list: Match[], source: string) => {
+    matches.value = list;
+    shown = source;
+  };
   const loading = ref(false);
   const progress = shallowRef<{ loaded: number; total: number } | null>(null);
   const failure = ref<string | null>(null);
@@ -313,8 +323,9 @@ export const provideTournamentView = (): TournamentView => {
   playersReady.catch(() => {});
 
   /**
-   * Which files the filter needs: a Tournament's own file, else the chosen Formats, else the Player's
-   * Formats (`loadPlayer`), else the files of the latest Tournaments, as many pages as are asked for.
+   * Which files the filter needs: a Tournament's own file, else the Player's, else the chosen Formats, else
+   * the files of the latest Tournaments, as many pages as are asked for. A Player chosen while their Formats
+   * are on the page needs nothing. The Player's source names the Formats, for a Player without a file.
    */
   const pages = ref(1);
   const narrowed = computed(() => {
@@ -322,10 +333,10 @@ export const provideTournamentView = (): TournamentView => {
     if (tournaments.length > 0) {
       return `t:${tournaments.join(",")}`;
     }
-    if (formats.length > 0) {
-      return `f:${formats.join(",")}`;
-    }
-    return player === null ? "" : `p:${player}`;
+    const ofFormats = formats.length > 0 ? `f:${formats.join(",")}` : "";
+    return player === null || (ofFormats !== "" && ofFormats === shown)
+      ? ofFormats
+      : `p:${formats.join(",")}|${player}`;
   });
   // a new search starts again with the latest Tournaments
   watch(narrowed, () => {
@@ -367,10 +378,11 @@ export const provideTournamentView = (): TournamentView => {
   let request = 0;
 
   /**
-   * A Player can have played dozens of Formats, whose files hold everyone's Matches. Only the Player's own
-   * are kept, the Formats with most of their Games come first, and what is there is shown right away.
+   * Loads a Player who has no file of their own. They can have played dozens of Formats, whose files hold
+   * everyone's Matches: only the Player's own are kept, the Formats with most of their Games come first, and
+   * what is there is shown right away.
    */
-  const loadPlayer = async (player: string, known: Directory) => {
+  const loadFormatsOfPlayer = async (player: string, known: Directory) => {
     const current = request;
     let failed = false;
     const wanted = () => current === request && !failed;
@@ -399,7 +411,7 @@ export const provideTournamentView = (): TournamentView => {
       loaded++;
       progress.value = { loaded, total };
       if (performance.now() - shownAt > showEveryMs) {
-        matches.value = [...found];
+        show([...found], "");
         shownAt = performance.now();
       }
       return loadNext();
@@ -411,32 +423,60 @@ export const provideTournamentView = (): TournamentView => {
       throw error;
     }
     if (wanted()) {
-      matches.value = [...found];
+      show([...found], `p:${player}`);
+    }
+  };
+
+  /** The Player's own file, else the chosen Formats, else all Formats of the Player. */
+  const loadPlayer = async (player: string, formats: string) => {
+    const current = request;
+    const [known, file] = await Promise.all([
+      directoryReady,
+      loadPlayerFile(player),
+    ]);
+    if (current !== request) {
+      return;
+    }
+    if (file) {
+      show(decodeAll([file], known), `p:${player}`);
+    } else if (formats === "") {
+      await loadFormatsOfPlayer(player, known);
+    } else {
+      await loadFiles(`f:${formats}`);
+    }
+  };
+
+  const loadFiles = async (key: string) => {
+    const current = request;
+    const known = await directoryReady;
+    if (current !== request) {
+      return;
+    }
+    const files = await filesOf(key);
+    if (current === request) {
+      show(decodeAll(files, known), key);
     }
   };
 
   const load = async (key: string) => {
     const current = ++request;
+    // a Player's key can hold a "|" too, a Format's id can't
+    const [formats, player] = key.startsWith("p:")
+      ? [key.slice(2, key.indexOf("|")), key.slice(key.indexOf("|") + 1)]
+      : ["", null];
     failure.value = null;
     progress.value = null;
+    if (shown === (player === null ? key : `p:${player}`)) {
+      loading.value = false;
+      return;
+    }
     loading.value = true;
     emitter.emit("asyncComponentLoading");
     try {
-      const known = await directoryReady;
-      if (current !== request) {
-        return;
-      }
-      if (key.startsWith("p:")) {
-        await loadPlayer(key.slice(2), known);
-        return;
-      }
-      const files = await filesOf(key);
-      if (current === request) {
-        matches.value = decodeAll(files, known);
-      }
+      await (player === null ? loadFiles(key) : loadPlayer(player, formats));
     } catch (error) {
       if (current === request) {
-        matches.value = [];
+        show([], "");
         failure.value = messageOf(error);
       }
     } finally {
