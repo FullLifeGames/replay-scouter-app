@@ -35,6 +35,21 @@ const answer = (url: string) => {
 const textOf = (wrapper: { text: () => string }) =>
   wrapper.text().replaceAll(/\s+/g, " ");
 
+/** Answers every file but this one, which arrives when asked to. */
+const holdBack = (path: string) => {
+  let arrive: (() => void) | undefined;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      if (url.endsWith(path)) {
+        await new Promise<void>((resolve) => (arrive = resolve));
+      }
+      return answer(url);
+    }),
+  );
+  return () => arrive?.();
+};
+
 describe("the Tournament Teams page", () => {
   let router: Router;
   let wrapper: VueWrapper;
@@ -62,6 +77,8 @@ describe("the Tournament Teams page", () => {
     await flushPromises();
   };
 
+  const head = () => textOf(wrapper.get(".tt-rhead"));
+
   beforeEach(() => {
     localStorage.clear();
     vi.stubGlobal("fetch", vi.fn(answer));
@@ -77,6 +94,45 @@ describe("the Tournament Teams page", () => {
     expect(router.currentRoute.value.query).toEqual({ f: "gen9ou" });
     expect(textOf(wrapper.get(".tt-rhead"))).toContain("4 Matches · 5 Games");
     expect(wrapper.findAll(".tt-match")).toHaveLength(4);
+  });
+
+  describe("a Player without a Format", () => {
+    it("shows the Matches of the Formats that are there while others load", async () => {
+      const arrive = holdBack("Formats/gen8ou.json");
+      await open("/tournamentTeams?p=bob");
+      expect(head()).toContain("2 Matches · 4 Games · 1 of 2 Formats loaded…");
+      expect(wrapper.findAll(".tt-match")).toHaveLength(2);
+
+      arrive();
+      await flushPromises();
+      expect(head()).toContain("2 Matches · 4 Games");
+      expect(head()).not.toContain("loaded");
+    });
+
+    it("says so when a Format can't be loaded", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string) =>
+          url.endsWith("gen8ou.json")
+            ? { ok: false, status: 500 }
+            : answer(url),
+        ),
+      );
+      await open("/tournamentTeams?p=bob");
+      expect(textOf(wrapper.get('[role="alert"]'))).toContain(
+        "gen8ou.json answered with 500",
+      );
+    });
+
+    it("drops the Player's Matches when another one is chosen meanwhile", async () => {
+      const arrive = holdBack("Formats/gen8ou.json");
+      await open("/tournamentTeams?p=bob");
+      await go({ p: "dave" });
+      expect(head()).toContain("1 Match · 1 Game");
+      arrive();
+      await flushPromises();
+      expect(head()).toContain("1 Match · 1 Game");
+    });
   });
 
   it("opens with the Formats of the last visit", async () => {

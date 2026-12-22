@@ -49,7 +49,14 @@ import {
   type PlayerEntry,
   type Tournament,
 } from "./model";
-import { gamesInFormats, search, sortMatches, type Result } from "./query";
+import { createPlayerFiles } from "./playerFiles";
+import {
+  gamesInFormats,
+  involves,
+  search,
+  sortMatches,
+  type Result,
+} from "./query";
 import {
   carriersOf,
   vocabularyOf,
@@ -62,6 +69,9 @@ export const routeName = "TournamentTeams";
 const lastFormatsKey = "tournamentTeams.formats";
 const firstVisitFormats = "gen9ou";
 const toastSeconds = 9;
+/** A Player's Format files: this many are loaded at the same time, and this often their Matches are shown. */
+const filesAtOnce = 6;
+const showEveryMs = 300;
 /** A page of Tournaments ends once it holds this many Games, or this many Tournaments. */
 const pageGames = 3000;
 const pageTournaments = 20;
@@ -126,6 +136,8 @@ export interface TournamentView {
   directory: ShallowRef<Directory | null>;
   players: ShallowRef<Map<string, PlayerEntry> | null>;
   loading: Ref<boolean>;
+  /** How many of a Player's Formats are loaded; the Matches of those are shown already. */
+  progress: ShallowRef<{ loaded: number; total: number } | null>;
   failure: Ref<string | null>;
   /**
    * While no Format, Tournament or Player is chosen, the Matches of all Formats are loaded page by page:
@@ -279,8 +291,10 @@ export const provideTournamentView = (): TournamentView => {
   const players = shallowRef<Map<string, PlayerEntry> | null>(null);
   const matches = shallowRef<Match[]>([]);
   const loading = ref(false);
+  const progress = shallowRef<{ loaded: number; total: number } | null>(null);
   const failure = ref<string | null>(null);
   const pool = createPool();
+  const playerFiles = createPlayerFiles();
 
   const directoryReady = (async () => {
     const [index, tournaments] = await Promise.all([
@@ -300,7 +314,7 @@ export const provideTournamentView = (): TournamentView => {
 
   /**
    * Which files the filter needs: a Tournament's own file, else the chosen Formats, else the Player's
-   * Formats, else the files of the latest Tournaments, as many pages as are asked for.
+   * Formats (`loadPlayer`), else the files of the latest Tournaments, as many pages as are asked for.
    */
   const pages = ref(1);
   const narrowed = computed(() => {
@@ -335,14 +349,9 @@ export const provideTournamentView = (): TournamentView => {
     if (key.startsWith("f:")) {
       return Promise.all(value.split(",").map((id) => loadFormat(id)));
     }
-    if (key.startsWith("r:")) {
-      const known = await directoryReady;
-      const { loaded } = latestTournaments(known, Number(value));
-      return Promise.all(loaded.map((entry) => loadTournament(entry.id)));
-    }
-    const known = await playersReady;
-    const formats = known.get(value)?.formats ?? [];
-    return Promise.all(formats.map((format) => loadFormat(format.id)));
+    const known = await directoryReady;
+    const { loaded } = latestTournaments(known, Number(value));
+    return Promise.all(loaded.map((entry) => loadTournament(entry.id)));
   };
 
   const decodeAll = (files: MatchesFile[], known: Directory) => {
@@ -356,13 +365,71 @@ export const provideTournamentView = (): TournamentView => {
   };
 
   let request = 0;
+
+  /**
+   * A Player can have played dozens of Formats, whose files hold everyone's Matches. Only the Player's own
+   * are kept, the Formats with most of their Games come first, and what is there is shown right away.
+   */
+  const loadPlayer = async (player: string, known: Directory) => {
+    const current = request;
+    let failed = false;
+    const wanted = () => current === request && !failed;
+    const entries = await playersReady;
+    const waiting = [...(entries.get(player)?.formats ?? [])].sort(
+      (a, b) => b.games - a.games,
+    );
+    const total = waiting.length;
+    const found = new Set(
+      matches.value.filter((match) => involves(match, player)),
+    );
+    let loaded = 0;
+    let shownAt = Number.NEGATIVE_INFINITY;
+    const loadNext = async (): Promise<void> => {
+      const format = waiting.shift();
+      if (!format || !wanted()) {
+        return;
+      }
+      const part = await playerFiles.load(format.id, player);
+      if (!wanted()) {
+        return;
+      }
+      for (const match of decodeMatches(part, known, pool)) {
+        found.add(match);
+      }
+      loaded++;
+      progress.value = { loaded, total };
+      if (performance.now() - shownAt > showEveryMs) {
+        matches.value = [...found];
+        shownAt = performance.now();
+      }
+      return loadNext();
+    };
+    try {
+      await Promise.all(Array.from({ length: filesAtOnce }, loadNext));
+    } catch (error) {
+      failed = true;
+      throw error;
+    }
+    if (wanted()) {
+      matches.value = [...found];
+    }
+  };
+
   const load = async (key: string) => {
     const current = ++request;
     failure.value = null;
+    progress.value = null;
     loading.value = true;
     emitter.emit("asyncComponentLoading");
     try {
       const known = await directoryReady;
+      if (current !== request) {
+        return;
+      }
+      if (key.startsWith("p:")) {
+        await loadPlayer(key.slice(2), known);
+        return;
+      }
       const files = await filesOf(key);
       if (current === request) {
         matches.value = decodeAll(files, known);
@@ -380,6 +447,11 @@ export const provideTournamentView = (): TournamentView => {
     }
   };
   watch(source, load, { immediate: true });
+  // leaving the page stops what still loads
+  onScopeDispose(() => {
+    request++;
+    playerFiles.dispose();
+  });
 
   // ---- result
   const formatNameOf = (id: string) => formatName(directory.value, id);
@@ -544,6 +616,7 @@ export const provideTournamentView = (): TournamentView => {
     directory,
     players,
     loading,
+    progress,
     failure,
     paged,
     loadOlder,

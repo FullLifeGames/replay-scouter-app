@@ -162,7 +162,7 @@ export const meetsText = (side: GameSide, query: TextQuery) => {
 
 // ---------------------------------------------------------------- search
 
-const involves = (match: Match, player: string) =>
+export const involves = (match: Match, player: string) =>
   match.left.player?.key === player || match.right.player?.key === player;
 
 export const search = (matches: Match[], filter: Filter): Result => {

@@ -142,6 +142,24 @@ export interface MatchesFile {
   matches: MatchRow[];
 }
 
+/** Reads a file of Matches/ from `base`, its address. */
+export const readFile = async <T extends { v: number }>(
+  path: string,
+  base: string = matchesUrl,
+): Promise<T> => {
+  const response = await fetch(base + path);
+  if (!response.ok) {
+    throw new Error(`${path} answered with ${response.status}`);
+  }
+  const file = (await response.json()) as T;
+  if (file.v !== fileVersion) {
+    throw new Error(
+      `${path} has version ${file.v}, this page reads version ${fileVersion}: reload the page`,
+    );
+  }
+  return file;
+};
+
 const requests = new Map<string, Promise<unknown>>();
 
 /** Fetches a file of Matches/ once per visit; a failed request is forgotten, so the next call tries again. */
@@ -152,19 +170,7 @@ export const fetchFile = <T extends { v: number }>(
   if (known) {
     return known as Promise<T>;
   }
-  const request = (async () => {
-    const response = await fetch(matchesUrl + path);
-    if (!response.ok) {
-      throw new Error(`${path} answered with ${response.status}`);
-    }
-    const file = (await response.json()) as T;
-    if (file.v !== fileVersion) {
-      throw new Error(
-        `${path} has version ${file.v}, this page reads version ${fileVersion}: reload the page`,
-      );
-    }
-    return file;
-  })();
+  const request = readFile<T>(path);
   requests.set(path, request);
   request.catch(() => requests.delete(path));
   return request;
@@ -177,8 +183,11 @@ export const loadTournaments = () =>
 
 export const loadPlayers = () => fetchFile<PlayersFile>("players.json");
 
+export const formatPath = (id: string) =>
+  `Formats/${encodeURIComponent(id)}.json`;
+
 export const loadFormat = (id: string) =>
-  fetchFile<MatchesFile>(`Formats/${encodeURIComponent(id)}.json`);
+  fetchFile<MatchesFile>(formatPath(id));
 
 export const loadTournament = (id: string) =>
   fetchFile<MatchesFile>(`Tournaments/${encodeURIComponent(id)}.json`);
