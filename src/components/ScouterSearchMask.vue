@@ -191,7 +191,13 @@ const grouped = transformToArray(query.grouped)[0];
 
 const scoutApi = new ScoutApi();
 
-const scoutGetRequest = ref<ScoutGetRequest>({
+/** The request as the form holds it: a date field gives the day as text. */
+type ScoutForm = Omit<ScoutGetRequest, "minimumDate" | "maximumDate"> & {
+  minimumDate?: string | null;
+  maximumDate?: string | null;
+};
+
+const scoutGetRequest = ref<ScoutForm>({
   users: name,
   tiers: tier,
   opponents: opponent,
@@ -199,7 +205,7 @@ const scoutGetRequest = ref<ScoutGetRequest>({
   minimumDate: minimum,
   maximumDate: maximum,
   grouped: grouped === "false" ? false : true,
-} as ScoutGetRequest);
+} as ScoutForm);
 
 const canScout = computed(() => {
   return (
@@ -230,7 +236,7 @@ watch(selectedTiers, () => {
 
 const history = useLocalStorage<
   {
-    scoutGetRequest: ScoutGetRequest;
+    scoutGetRequest: ScoutForm;
     links: string;
     selectedTiers: SearchSelectedOption[];
     scoutingResult: ApiScoutingResult;
