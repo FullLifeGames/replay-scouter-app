@@ -157,6 +157,24 @@ const tournamentTeamsProxyPlugin = () => ({
       : {},
 });
 
+// Packages that get a file of their own, so that a new version of the app doesn't make a returning
+// visitor download them again. A package takes what it needs along unless that is listed before it,
+// so luxon stands before its adapter
+const ownChunks = [
+  "@pkmn/img",
+  "@pkmn/sets",
+  "bootstrap-vue-next",
+  "chart.js",
+  "luxon",
+  "chartjs-adapter-luxon",
+  "dompurify",
+  "fuse.js",
+  "lodash.random",
+  "vue-chartjs",
+  "vue-router",
+  "vue-select",
+];
+
 const config = defineConfig({
   resolve: {
     alias: {
@@ -166,21 +184,15 @@ const config = defineConfig({
 
   build: {
     minify: true,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks: {
-          "@pkmn/img": ["@pkmn/img"],
-          "@pkmn/sets": ["@pkmn/sets"],
-          "bootstrap-vue-next": ["bootstrap-vue-next"],
-          "chart.js": ["chart.js"],
-          "chartjs-adapter-luxon": ["chartjs-adapter-luxon"],
-          dompurify: ["dompurify"],
-          "fuse.js": ["fuse.js"],
-          "lodash.random": ["lodash.random"],
-          luxon: ["luxon"],
-          "vue-chartjs": ["vue-chartjs"],
-          "vue-router": ["vue-router"],
-          "vue-select": ["vue-select"],
+        codeSplitting: {
+          groups: ownChunks.map((name) => ({
+            name,
+            // styles stay together in the order main.ts imports them
+            test: (id) =>
+              id.includes(`/node_modules/${name}/`) && !id.endsWith(".css"),
+          })),
         },
       },
     },
@@ -190,11 +202,7 @@ const config = defineConfig({
     formatsPlugin(),
     tournamentTeamsProxyPlugin(),
     localMatchesPlugin(),
-    vue({
-      script: {
-        defineModel: true,
-      },
-    }),
+    vue(),
     Components({
       resolvers: [BootstrapVueNextResolver(), IconsResolver()],
       dts: "src/components.d.ts",
@@ -224,8 +232,10 @@ const config = defineConfig({
     environment: "jsdom",
     setupFiles: ["./src/testSetup.ts"],
     reporters: "dot",
-    deps: {
-      inline: ["vue"],
+    server: {
+      deps: {
+        inline: ["vue"],
+      },
     },
   },
 });

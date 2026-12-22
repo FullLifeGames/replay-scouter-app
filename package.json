@@ -43,8 +43,8 @@
     "@types/vue-select": "^3.16.8",
     "@typescript-eslint/eslint-plugin": "^8.76.0",
     "@typescript-eslint/parser": "^8.76.0",
-    "@vitejs/plugin-vue": "^5.2.4",
-    "@vitest/coverage-v8": "^2.1.9",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "@vitest/coverage-v8": "^5.1.2",
     "@vue/compiler-dom": "^3.5.48",
     "@vue/compiler-sfc": "^3.5.48",
     "@vue/eslint-config-prettier": "^9.0.0",
@@ -57,14 +57,14 @@
     "eslint-plugin-unicorn": "^56.0.1",
     "eslint-plugin-vue": "^9.33.0",
     "globals": "^15.15.0",
-    "jsdom": "^24.1.3",
+    "jsdom": "^31.3.0",
     "prettier": "^3.10.3",
     "typescript": "^5.9.3",
-    "unplugin-auto-import": "^0.18.6",
-    "unplugin-icons": "^0.19.3",
-    "unplugin-vue-components": "^0.27.5",
-    "vite": "^5.4.21",
-    "vitest": "^2.1.9"
+    "unplugin-auto-import": "^21.1.0",
+    "unplugin-icons": "^24.0.1",
+    "unplugin-vue-components": "^32.1.0",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   },
   "packageManager": "yarn@4.10.3"
 }

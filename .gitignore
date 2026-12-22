@@ -289,6 +289,7 @@ $RECYCLE.BIN/
 # End of https://www.toptal.com/developers/gitignore/api/vue,node,macos,windows,linux,vscode,intellij+all
 .yarn/cache
 .yarn/install-state.gz
+.vitest
 stats.html
 openapi-generator-cli.jar
 
