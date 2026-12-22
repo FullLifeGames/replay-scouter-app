@@ -620,8 +620,11 @@ export const provideTournamentView = (): TournamentView => {
   watch(() => state.value.replay, open, { immediate: true });
 
   // ---- actions
+  // the pool learns the names with the Matches, and only those tell when to look again
   const playerName = (key: string) =>
-    players.value?.get(key)?.name ?? pool.players.get(key)?.name ?? key;
+    players.value?.get(key)?.name ??
+    (matches.value.length > 0 ? pool.players.get(key)?.name : undefined) ??
+    key;
 
   const pickTournament = (id: string, patch: Partial<State> = {}) => {
     const chosen = state.value.tournaments.includes(id)

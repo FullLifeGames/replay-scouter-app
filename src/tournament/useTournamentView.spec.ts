@@ -1,6 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import mitt from "mitt";
-import { defineComponent, type ComponentCustomProperties } from "vue";
+import { computed, defineComponent, type ComponentCustomProperties } from "vue";
 import type { Router } from "vue-router";
 import type { MatchesFile } from "./files";
 import { playerPart } from "./playerPart";
@@ -41,6 +41,8 @@ describe("which files a Player needs", () => {
   /** The files of Matches/ asked for since the last look, without the three every visit loads. */
   let asked: string[];
   let broken: string[];
+  /** Files that arrive when their function is called. */
+  let arrive: Map<string, () => void>;
 
   const newlyAsked = () => asked.splice(0).sort();
   const shown = () => ({
@@ -93,12 +95,16 @@ describe("which files a Player needs", () => {
   beforeEach(() => {
     asked = [];
     broken = [];
+    arrive = new Map();
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) => {
         const path = url.slice(url.indexOf("Matches/") + "Matches/".length);
         if (path.includes("/")) {
           asked.push(path);
+        }
+        if (arrive.has(path)) {
+          await new Promise<void>((resolve) => arrive.set(path, resolve));
         }
         const status = broken.includes(path)
           ? 500
@@ -180,6 +186,19 @@ describe("which files a Player needs", () => {
     await open({ p: barKey, f: "gen9ou" });
     expect(newlyAsked()).toEqual(["Players/carol~7cgen8ou.json"]);
     expect(shown()).toEqual({ matches: 2, loading: false, failure: null });
+  });
+
+  it("knows the Player's name from their file, before the list of all Players is there", async () => {
+    arrive.set("players.json", () => {});
+    arrive.set("Players/carol.json", () => {});
+    await open({ p: "carol" });
+    const name = computed(() => view.playerName("carol"));
+    expect(name.value).toBe("carol");
+
+    arrive.get("Players/carol.json")!();
+    await flushPromises();
+    expect(shown()).toMatchObject({ matches: 2, loading: false });
+    expect(name.value).toBe("Carol");
   });
 
   it("says so when the Player's file can't be loaded, and tries again", async () => {
