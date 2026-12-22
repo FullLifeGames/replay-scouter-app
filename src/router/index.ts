@@ -3,35 +3,25 @@ import {
   createWebHashHistory,
   type RouteRecordRaw,
 } from "vue-router";
-import HomePage from "@/views/HomePage.vue";
-import TournamentsPage from "@/views/TournamentsPage.vue";
-import SmogonDump from "@/views/SmogonDump.vue";
 import type { EventType, Emitter } from "mitt";
 import { readViewChoice } from "@/scout/search";
 
+// Every page is loaded when it is opened, so a visitor of the new pages doesn't download the Classic ones.
 export const routes: RouteRecordRaw[] = [
   {
     path: "/",
     name: "HomePage",
-    // NOTE: you can also apply meta information
-    // meta: {authRequired: false }
-    component: HomePage,
-    // NOTE: you can also lazy-load the component
-    // component: () => import("@/views/About.vue")
+    component: () => import("@/views/HomePage.vue"),
   },
   {
     path: "/scouter",
     name: "ScouterClassic",
-    component: HomePage,
+    component: () => import("@/views/HomePage.vue"),
   },
   {
     path: "/tournaments",
     name: "TournamentsPage",
-    // NOTE: you can also apply meta information
-    // meta: {authRequired: false }
-    component: TournamentsPage,
-    // NOTE: you can also lazy-load the component
-    // component: () => import("@/views/About.vue")
+    component: () => import("@/views/TournamentsPage.vue"),
   },
   {
     // The new Tournament Teams page, the navbar's entry; it links to the Classic view at /tournaments.
@@ -48,7 +38,7 @@ export const routes: RouteRecordRaw[] = [
   {
     path: "/smogonDump",
     name: "SmogonDump",
-    component: SmogonDump,
+    component: () => import("@/views/SmogonDump.vue"),
   },
   {
     path: "/smogonDumpClassic",
@@ -60,6 +50,21 @@ export const routes: RouteRecordRaw[] = [
     redirect: "/",
   },
 ];
+
+const reloadKey = "scouter.reloadedAt";
+
+/**
+ * A deployment replaces the pages' files, so a tab that was open before it can't load another page any more.
+ * Loads the new version at the page that was asked for; at most once a minute, in case that doesn't help.
+ */
+const reloadAt = (fullPath: string) => {
+  if (Date.now() - Number(sessionStorage.getItem(reloadKey)) < 60_000) {
+    return;
+  }
+  sessionStorage.setItem(reloadKey, String(Date.now()));
+  globalThis.location.hash = fullPath;
+  globalThis.location.reload();
+};
 
 const createCustomRouter = (emitter: Emitter<Record<EventType, unknown>>) => {
   const router = createRouter({
@@ -87,6 +92,11 @@ const createCustomRouter = (emitter: Emitter<Record<EventType, unknown>>) => {
   router.beforeResolve((to, from, next) => {
     next();
     emitter.emit("asyncComponentLoaded"); // Stop progress bar
+  });
+
+  router.onError((_error, to) => {
+    emitter.emit("asyncComponentLoaded");
+    reloadAt(to.fullPath);
   });
 
   return router;

@@ -159,11 +159,11 @@ const tournamentTeamsProxyPlugin = () => ({
 
 // Packages that get a file of their own, so that a new version of the app doesn't make a returning
 // visitor download them again. A package takes what it needs along unless that is listed before it,
-// so luxon stands before its adapter
+// so vue comes first of all and luxon stands before its adapter. bootstrap-vue-next isn't here: most of its
+// components are only on the Classic pages, and a file of its own would load all of them with every page
 const ownChunks = [
   "@pkmn/img",
   "@pkmn/sets",
-  "bootstrap-vue-next",
   "chart.js",
   "luxon",
   "chartjs-adapter-luxon",
@@ -187,12 +187,15 @@ const config = defineConfig({
     rolldownOptions: {
       output: {
         codeSplitting: {
-          groups: ownChunks.map((name) => ({
-            name,
-            // styles stay together in the order main.ts imports them
-            test: (id) =>
-              id.includes(`/node_modules/${name}/`) && !id.endsWith(".css"),
-          })),
+          groups: [
+            { name: "vue", test: /\/node_modules\/(@vue|vue)\// },
+            ...ownChunks.map((name) => ({
+              name,
+              // styles stay together in the order main.ts imports them
+              test: (id) =>
+                id.includes(`/node_modules/${name}/`) && !id.endsWith(".css"),
+            })),
+          ],
         },
       },
     },

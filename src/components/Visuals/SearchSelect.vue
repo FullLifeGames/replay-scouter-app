@@ -27,6 +27,7 @@ import type { SearchSelectedOption } from "@/types/searchSelectedOption";
 import { filterSearchValue } from "@/util/linkHelper";
 import { useDebounceFn } from "@vueuse/core";
 import Fuse from "fuse.js";
+import VSelect from "vue-select";
 
 const properties = defineProps<{
   single?: boolean;

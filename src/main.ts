@@ -6,9 +6,6 @@ import "bootstrap-vue-next/dist/bootstrap-vue-next.css";
 
 import App from "@/App.vue";
 
-import VueSelect from "vue-select";
-import VueDOMPurifyHTML from "vue-dompurify-html";
-
 import useEmitter from "./plugins/emitter";
 
 import createCustomRouter from "@/router";
@@ -18,18 +15,8 @@ const app = createApp({
   render: () => h(App),
 });
 
-app.component("VSelect", VueSelect);
-
 app.use(createCustomRouter(emitter));
 app.use(createBootstrap());
-app.use(VueDOMPurifyHTML, {
-  namedConfigurations: {
-    a: {
-      USE_PROFILES: { html: true, svg: true },
-      ADD_ATTR: ["target"],
-    },
-  },
-});
 
 app.config.globalProperties.productionTip = false;
 app.config.globalProperties.devtools = true;
