@@ -10,15 +10,15 @@
         title="No Team Preview: the lead is part of the Team"
         >no Team Preview</span
       >
-      <span v-for="side in ordered" :key="side.alt">
+      <span v-for="(side, index) in ordered" :key="index">
         <template v-if="side.details?.leads.length">
-          <b>{{ side.alt || "?" }}</b> led
+          <b>{{ sideName(side) }}</b> led
           {{ side.details.leads.join(" + ") }}
         </template>
       </span>
     </div>
     <div v-if="teras.length > 0" class="tt-line" style="gap: 4px 12px">
-      <span v-for="tera in teras" :key="tera.who" class="tt-tera">
+      <span v-for="(tera, index) in teras" :key="index" class="tt-tera">
         <IconRenderer class="tt-pi tt-mini" :name="tera.pokemon" />
         {{ tera.pokemon }} → {{ tera.type }}, turn {{ tera.turn }}
         <span class="tt-muted">({{ tera.who }})</span>
@@ -31,7 +31,7 @@
           v-for="(faint, index) in details.faints"
           :key="index"
           :class="game.sides[faint.side] === left ? 'left' : 'right'"
-          :title="`${faint.pokemon} (${game.sides[faint.side].alt}), turn ${faint.turn}`"
+          :title="`${faint.pokemon} (${sideName(game.sides[faint.side])}), turn ${faint.turn}`"
         >
           <IconRenderer class="tt-pi tt-mini" :name="faint.pokemon" />T{{
             faint.turn
@@ -43,7 +43,12 @@
 </template>
 
 <script setup lang="ts">
-import { endLabels, type Game, type GameSide } from "@/tournament/model";
+import {
+  endLabels,
+  sideName,
+  type Game,
+  type GameSide,
+} from "@/tournament/model";
 
 /** How a Game went, as its log showed it: turns, the end, the leads, Terastallization and the faints. */
 const properties = defineProps<{
@@ -56,7 +61,7 @@ const details = computed(() => properties.game.details ?? null);
 const ordered = computed(() => [properties.left, properties.left.opponent]);
 const teras = computed(() =>
   ordered.value.flatMap((side) =>
-    side.details?.tera ? [{ who: side.alt || "?", ...side.details.tera }] : [],
+    side.details?.tera ? [{ who: sideName(side), ...side.details.tera }] : [],
   ),
 );
 </script>

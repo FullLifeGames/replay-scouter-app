@@ -83,7 +83,7 @@
         >
         <span
           v-if="!known"
-          title="The Showdown names of this Match could not be matched to its Players, so the sides are shown as the replay has them."
+          title="The Showdown names of this Match could not be matched to its Players, so it is not known who had which side."
           >Thread: {{ playerName(match.left) }} vs
           {{ playerName(match.right) }}</span
         >
@@ -148,7 +148,7 @@
               class="tt-line"
               style="justify-content: space-between; margin-bottom: 4px"
             >
-              <div class="tt-label">{{ side.alt || "?" }}</div>
+              <div class="tt-label">{{ sideName(side) }}</div>
               <button
                 v-if="side.team"
                 type="button"
@@ -179,6 +179,7 @@ import {
   playerName,
   replayUrl,
   shortFormatName,
+  sideName,
   threadUrl,
   toId,
   type Game,
@@ -278,10 +279,10 @@ const otherAlts = (side: MatchSide) =>
 const sides = computed(() => {
   const { left, right } = properties.match;
   if (!known.value) {
-    // the replay's own sides, under the names the replay has
+    // the replay's own sides, under the names the replay has where they may be shown
     return [first.value.left, first.value.right].map((side) => ({
-      name: side.alt || "?",
-      note: showdownNameNote,
+      name: sideName(side),
+      note: side.alt ? showdownNameNote : undefined,
       alts: "",
       team: side.team,
       more: 0,
@@ -305,6 +306,6 @@ const moreTeams = (count: number) =>
 
 const outcomeOf = (game: Game) => {
   const winner = game.sides.find((side) => side.won);
-  return winner ? `${winner.alt || "?"} won` : "no winner in the replay";
+  return winner ? `${sideName(winner)} won` : "no winner in the replay";
 };
 </script>

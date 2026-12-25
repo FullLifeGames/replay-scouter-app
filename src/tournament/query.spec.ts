@@ -1,5 +1,5 @@
 import { emptyFilter, type Condition, type Filter } from "./filter";
-import { createPool, decodeMatches } from "./model";
+import { altYears, createPool, decodeMatches } from "./model";
 import {
   parseText,
   search,
@@ -8,7 +8,7 @@ import {
   teamsOf,
   teamUseKey,
 } from "./query";
-import { decoded, directory, formatNames, gen9ouFile } from "./testData";
+import { decoded, directory, formatNames, gen9ouFile, now } from "./testData";
 
 const has = (name: string, exclude = false): Condition => ({
   kind: "pokemon",
@@ -185,6 +185,16 @@ describe("free text", () => {
     expect(alts({ text: "Bob" })).toHaveLength(4);
   });
 
+  it("finds an old Game by the Smogon names, not by the Alts", () => {
+    const years = (altYears + 1) * 365.25 * 86_400_000;
+    const found = (text: string) =>
+      search(decoded(now + years), { ...emptyFilter(), text }).games.length;
+    expect(
+      ["bobby", "alice alt", "xX_who_Xx"].map((text) => found(text)),
+    ).toEqual([0, 0, 0]);
+    expect(["bob", "alice"].map((text) => found(text))).toEqual([4, 5]);
+  });
+
   it("finds Tournaments, Rounds, years and Formats on both sides", () => {
     expect(find({ text: "SPL" }).matches).toHaveLength(3);
     expect(find({ text: "SPL" }).sides).toHaveLength(10);
@@ -286,7 +296,8 @@ describe("order", () => {
       [1, -1, -1, -1, [1], 1],
     ];
     const teams = teamsOf(
-      search(decodeMatches(file, directory, createPool()), emptyFilter()).sides,
+      search(decodeMatches(file, directory, createPool(now)), emptyFilter())
+        .sides,
     );
     const lookalikes = teams.filter(
       (use) =>

@@ -37,7 +37,7 @@ A Smogon forum user who plays Matches.
 _Avoid_: User, account
 
 **Alt**:
-A Pokémon Showdown name a Player used for a Game.
+A Pokémon Showdown name a Player used for a Game. The tournament views link it to the Player only in Games of the last three years; older ones show the Smogon names alone, because a name somebody gave up can say more about them than they want known today.
 _Avoid_: PS name, username, showdown account
 
 **Team**:

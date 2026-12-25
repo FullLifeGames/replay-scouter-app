@@ -307,6 +307,7 @@ export interface GameDetails {
 
 /** One of the two sides of a Game, as the replay shows it. */
 export interface GameSide {
+  /** The replay's name for this side; "" for one the app no longer shows, see `altYears`. Shown through `sideName`. */
   alt: string;
   /** null when the scouter found no valid Team for this side. */
   team: Team | null;
@@ -346,6 +347,7 @@ export interface Game {
 export interface MatchSide {
   /** null when the thread names only one Player. */
   player: Player | null;
+  /** The Alts of the attributed Games, without those the app no longer shows. */
   alts: string[];
   teams: Team[];
   wins: number;
@@ -370,14 +372,25 @@ export interface Match {
   decided: boolean;
 }
 
+/**
+ * An Alt is linked to a Player only while it is in use: a Game older than this many years shows the
+ * Smogon names alone, so that a name somebody gave up long ago doesn't follow them around.
+ */
+export const altYears = 3;
+const yearSeconds = 365.25 * 86_400;
+
 /** Shared by all files decoded during a visit, so that a Match or Team found in two files is one object. */
 export interface Pool {
+  /** Games uploaded before this time, in Unix seconds, don't show their Alts. */
+  altsSince: number;
   players: Map<string, Player>;
   teams: Map<string, Team>;
   matches: Map<string, Match>;
 }
 
-export const createPool = (): Pool => ({
+/** `now` in milliseconds, for the age of the Games. */
+export const createPool = (now = Date.now()): Pool => ({
+  altsSince: now / 1000 - altYears * yearSeconds,
   players: new Map(),
   teams: new Map(),
   matches: new Map(),
@@ -445,6 +458,16 @@ const decodeDetails = (
     faints: faints.sort((a, b) => a.turn - b.turn),
   };
 };
+
+/**
+ * The name of an old Game's side as far as it may be shown: the replay's own if it is the Smogon name,
+ * or if the thread names nobody for that side, so that it is linked to no one.
+ */
+const altOfOldGame = (alt: string, players: (Player | null)[]) =>
+  players.every((player) => player === null) ||
+  players.some((player) => player !== null && toId(player.name) === toId(alt))
+    ? alt
+    : "";
 
 /**
  * The Matches of a Format file or a Tournament file. A Match that an earlier file of the same pool held
@@ -557,8 +580,13 @@ export const decodeMatches = (
       second.opponent = first;
       game.sides = [first, second];
       decodeDetails(game, details, file);
+      const [ofA, ofB] = sideOfA === 2 ? [second, first] : [first, second];
+      if (time < pool.altsSince) {
+        const both = [sideA.player, sideB.player];
+        ofA.alt = altOfOldGame(ofA.alt, attributed ? [sideA.player] : both);
+        ofB.alt = altOfOldGame(ofB.alt, attributed ? [sideB.player] : both);
+      }
       if (attributed) {
-        const [ofA, ofB] = sideOfA === 1 ? [first, second] : [second, first];
         for (const [side, matchSide] of [
           [ofA, sideA],
           [ofB, sideB],
@@ -638,6 +666,35 @@ export const threadUrl = (threadId: number) =>
 
 /** 12,345 */
 export const formatCount = (count: number) => count.toLocaleString("en");
+
+/**
+ * What a side of a Game is called on the page: the replay's name, else the Smogon name, else, where the
+ * Player of an old Game is not known, only which side of the replay it is.
+ */
+export const sideName = (side: GameSide) =>
+  side.alt || side.player?.name || `Side ${side.game.sides.indexOf(side) + 1}`;
+
+/** The Alts of a Player in these Matches, the one used last first. */
+export const altsOf = (matches: Iterable<Match>, player: string): string[] => {
+  const last = new Map<string, { alt: string; time: number }>();
+  for (const match of matches) {
+    for (const game of match.games) {
+      for (const { alt, player: owner } of game.sides) {
+        const id = toId(alt);
+        if (
+          id !== "" &&
+          owner?.key === player &&
+          game.time > (last.get(id)?.time ?? Number.NEGATIVE_INFINITY)
+        ) {
+          last.set(id, { alt, time: game.time });
+        }
+      }
+    }
+  }
+  return [...last.values()]
+    .sort((a, b) => b.time - a.time)
+    .map((entry) => entry.alt);
+};
 
 /** What a Match's Player is called on the page: the Smogon name, else what the thread left open. */
 export const playerName = (side: MatchSide) => side.player?.name ?? "?";

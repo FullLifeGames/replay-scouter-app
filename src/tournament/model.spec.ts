@@ -1,5 +1,7 @@
 import {
   alternatives,
+  altsOf,
+  altYears,
   buildDirectory,
   buildPlayers,
   buildTeam,
@@ -9,7 +11,9 @@ import {
   formatName,
   monthOfTime,
   shortFormatName,
+  sideName,
   token,
+  type Match,
 } from "./model";
 import {
   decoded,
@@ -17,6 +21,7 @@ import {
   gen8ouFile,
   gen9ouFile,
   indexFile,
+  now,
   playersFile,
   tournamentsFile,
 } from "./testData";
@@ -200,7 +205,7 @@ describe("decoding Matches", () => {
     // the OST Match, whose one replay names no winner, with Bob named by the thread
     const file = structuredClone(gen9ouFile);
     file.matches[3][3] = 2;
-    const ost = decodeMatches(file, directory, createPool())[3];
+    const ost = decodeMatches(file, directory, createPool(now))[3];
     expect(ost.left.player?.name).toBe("Bob");
     expect(ost.decided).toBe(true);
     expect(ost.games[0].left.alt).toBe("bob");
@@ -214,19 +219,73 @@ describe("decoding Matches", () => {
   });
 
   it("gives a Match found in two files once, with the same Teams", () => {
-    const pool = createPool();
+    const pool = createPool(now);
     const fromGen9 = decodeMatches(gen9ouFile, directory, pool);
     const fromGen8 = decodeMatches(gen8ouFile, directory, pool);
     expect(fromGen8).toHaveLength(1);
     expect(fromGen8[0]).toBe(fromGen9[0]);
 
-    const other = createPool();
+    const other = createPool(now);
     const gen8First = decodeMatches(gen8ouFile, directory, other)[0];
     const gen9After = decodeMatches(gen9ouFile, directory, other);
     expect(gen9After[0]).toBe(gen8First);
     expect(gen8First.left.player?.name).toBe("Alice");
     // Alice's Team of Week 1 is one object, whichever file it came from
     expect(gen9After[0].games[0].left.team!.pokemon[0].name).toBe("Kingambit");
+  });
+});
+
+/** What the sides of each Game are called, in the replay's order. */
+const names = (match: Match) =>
+  match.games.map((game) => game.sides.map((side) => sideName(side)));
+
+describe("Alts of old Games", () => {
+  const day = 86_400_000;
+  /** A day on which Week 1 is just too old, and Week 2, a week later, isn't. */
+  const later = 20_001 * day + altYears * 365.25 * day;
+
+  it("shows the replay's names while a Game is young", () => {
+    const [weekOne] = decoded();
+    expect(names(weekOne)[1]).toEqual(["Bobby", "alice alt"]);
+  });
+
+  it("knows only the Smogon names of an old Game, on the side each Player had", () => {
+    const [weekOne, , carolAlice] = decoded(later);
+    expect(names(weekOne)).toEqual([
+      ["Alice", "Bob"],
+      ["Bob", "Alice"],
+      ["Alice", "Bob"],
+    ]);
+    expect(weekOne.left.alts).toEqual([]);
+    expect(weekOne.games[0].sides.map((side) => side.alt)).toEqual(["", ""]);
+    expect(names(carolAlice)).toEqual([["Carol", "Alice"]]);
+  });
+
+  it("keeps an old Game's name that is the Player's Smogon name", () => {
+    const ost = decoded(later)[3];
+    expect(ost.games[0].sides.map((side) => side.alt)).toEqual(["", "bob"]);
+    expect(ost.right.alts).toEqual(["bob"]);
+  });
+
+  it("names the sides by their place where an old Game's Players are not known", () => {
+    const stranger = decoded(later + 30 * day)[1];
+    // "carol" is a Player of the Match, "xX_who_Xx" could be the Alt of the other
+    expect(names(stranger)).toEqual([["carol", "Side 2"]]);
+    expect(names(decoded(later)[1])).toEqual([["carol", "xX_who_Xx"]]);
+  });
+
+  it("keeps the name of an opponent the thread doesn't name, who is linked to nobody", () => {
+    const file = structuredClone(gen9ouFile);
+    file.matches[0][2] = -1;
+    const [weekOne] = decodeMatches(file, directory, createPool(later));
+    expect(names(weekOne)[0]).toEqual(["Alice", "Bobby"]);
+  });
+
+  it("lists a Player's Alts, the one used last first", () => {
+    expect(altsOf(decoded(), "alice")).toEqual(["Alice", "alice alt"]);
+    expect(altsOf(decoded(), "bob")).toEqual(["Bobby", "bob"]);
+    expect(altsOf(decoded(), "dave")).toEqual([]);
+    expect(altsOf(decoded(later), "alice")).toEqual(["Alice"]);
   });
 });
 

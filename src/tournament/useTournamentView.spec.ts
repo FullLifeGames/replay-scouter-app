@@ -3,11 +3,13 @@ import mitt from "mitt";
 import { computed, defineComponent, type ComponentCustomProperties } from "vue";
 import type { Router } from "vue-router";
 import type { MatchesFile } from "./files";
+import { altYears } from "./model";
 import { playerPart } from "./playerPart";
 import {
   gen8ouFile,
   gen9ouFile,
   indexFile,
+  now,
   playersFile,
   tournamentsFile,
 } from "./testData";
@@ -30,6 +32,10 @@ const everyFile: Record<string, unknown> = {
   "players.json": playersFile,
   "Formats/gen9ou.json": gen9ouFile,
   "Formats/gen8ou.json": gen8ouFile,
+  "Tournaments/ost-xx.json": {
+    ...gen9ouFile,
+    matches: [gen9ouFile.matches[3]],
+  },
   "Players/carol.json": carolsFile,
   "Players/carol~7cgen8ou.json": barFile,
 };
@@ -93,6 +99,7 @@ describe("which files a Player needs", () => {
   };
 
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"], now });
     asked = [];
     broken = [];
     arrive = new Map();
@@ -122,6 +129,7 @@ describe("which files a Player needs", () => {
   afterEach(() => {
     wrapper.unmount();
     vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 
   it("loads the Player's own file and nothing else, whatever Formats are chosen", async () => {
@@ -150,17 +158,23 @@ describe("which files a Player needs", () => {
     expect(shown()).toEqual({ matches: 2, loading: false, failure: null });
   });
 
-  it("needs nothing for a Player of the Formats on the page", async () => {
+  it("doesn't wait for anything for a Player of the Formats on the page", async () => {
     await open({ f: "gen9ou" });
     newlyAsked();
+    arrive.set("Players/carol.json", () => {});
     await go({ f: "gen9ou", p: "carol" });
+    // only for their Alts
+    expect(newlyAsked()).toEqual(["Players/carol.json"]);
+    expect(shown()).toMatchObject({ matches: 2, loading: false });
+    arrive.get("Players/carol.json")!();
     await go({ f: "gen9ou", p: "carol", q: "kingambit" });
-    await go({ f: "gen9ou", p: "alice" });
     expect(newlyAsked()).toEqual([]);
+    await go({ f: "gen9ou", p: "alice" });
+    expect(newlyAsked()).toEqual(["Players/alice.json"]);
     expect(shown()).toMatchObject({ matches: 3, loading: false });
 
     await go({ p: "carol" });
-    expect(newlyAsked()).toEqual(["Players/carol.json"]);
+    expect(newlyAsked()).toEqual([]);
     expect(shown()).toMatchObject({ matches: 2, loading: false });
   });
 
@@ -199,6 +213,41 @@ describe("which files a Player needs", () => {
     await flushPromises();
     expect(shown()).toMatchObject({ matches: 2, loading: false });
     expect(name.value).toBe("Carol");
+  });
+
+  describe("the Player's Alts", () => {
+    const alicesFile = playerPart(gen9ouFile, "alice");
+    beforeEach(() => {
+      everyFile["Players/alice.json"] = alicesFile;
+    });
+    afterEach(() => {
+      delete everyFile["Players/alice.json"];
+    });
+
+    it("come from all of their Matches, whatever is on the page, the one used last first", async () => {
+      await open({ f: "gen8ou" });
+      expect(view.recentAlts.value).toEqual([]);
+      await go({ f: "gen8ou", p: "alice" });
+      expect(shown()).toMatchObject({ matches: 1 });
+      expect(view.recentAlts.value).toEqual(["Alice", "alice alt"]);
+      await go({ t: "ost-xx", p: "alice" });
+      expect(view.recentAlts.value).toEqual(["Alice", "alice alt"]);
+      await go({ f: "gen8ou" });
+      expect(view.recentAlts.value).toEqual([]);
+    });
+
+    it("come from the Matches on the page for a Player without a file", async () => {
+      await open({ f: "gen9ou", p: "bob" });
+      expect(view.recentAlts.value).toEqual(["Bobby", "bob"]);
+    });
+
+    it("are left out once they are old", async () => {
+      vi.setSystemTime(now + (altYears + 1) * 365.25 * 86_400_000);
+      await open({ p: "alice" });
+      expect(shown()).toMatchObject({ matches: 3 });
+      // the Smogon name itself stays
+      expect(view.recentAlts.value).toEqual(["Alice"]);
+    });
   });
 
   it("says so when the Player's file can't be loaded, and tries again", async () => {

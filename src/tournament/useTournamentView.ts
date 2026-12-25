@@ -37,6 +37,7 @@ import {
   type State,
 } from "./filter";
 import {
+  altsOf,
   buildDirectory,
   buildPlayers,
   createPool,
@@ -173,6 +174,8 @@ export interface TournamentView {
   /** The chosen Tournament when exactly one is chosen. */
   tournament: ComputedRef<Tournament | null>;
   opened: ShallowRef<OpenedReplay | null>;
+  /** The chosen Player's Alts of the last years, see `altYears`, the one used last first. */
+  recentAlts: ComputedRef<string[]>;
   years: ComputedRef<number[]>;
 
   formatName: (id: string) => string;
@@ -619,6 +622,37 @@ export const provideTournamentView = (): TournamentView => {
   };
   watch(() => state.value.replay, open, { immediate: true });
 
+  // ---- the Alts of the chosen Player
+  /** All Matches of the chosen Player; null while they are not there, or for a Player without a file. */
+  const ofPlayer = shallowRef<Match[] | null>(null);
+  watch(
+    () => filter.value.player,
+    async (player) => {
+      ofPlayer.value = null;
+      if (player === null) {
+        return;
+      }
+      try {
+        const [known, file] = await Promise.all([
+          directoryReady,
+          loadPlayerFile(player),
+        ]);
+        if (file && filter.value.player === player) {
+          ofPlayer.value = decodeAll([file], known);
+        }
+      } catch {
+        // the Matches on the page have to do
+      }
+    },
+    { immediate: true },
+  );
+  const recentAlts = computed(() => {
+    const player = filter.value.player;
+    return player === null
+      ? []
+      : altsOf(ofPlayer.value ?? matches.value, player);
+  });
+
   // ---- actions
   // the pool learns the names with the Matches, and only those tell when to look again
   const playerName = (key: string) =>
@@ -673,6 +707,7 @@ export const provideTournamentView = (): TournamentView => {
     tournaments,
     tournament,
     opened,
+    recentAlts,
     years,
     formatName: formatNameOf,
     playerName,

@@ -12,6 +12,9 @@ import { buildDirectory, createPool, decodeMatches, type Match } from "./model";
 
 const time = (day: number, seconds = 0) => day * 86_400 + seconds;
 
+/** The specs' today, 31 December 2024: every Game of the files is younger than `altYears`. */
+export const now = Date.UTC(2024, 11, 31);
+
 export const indexFile: IndexFile = {
   v: 1,
   generated: "2026-11-22T03:12:45Z",
@@ -198,8 +201,8 @@ export const gen8ouFile: MatchesFile = {
 export const directory = buildDirectory(indexFile, tournamentsFile);
 
 /** The Matches of the Gen 9 file: Week 1, the two of Week 2, OST. */
-export const decoded = (): Match[] =>
-  decodeMatches(gen9ouFile, directory, createPool());
+export const decoded = (today = now): Match[] =>
+  decodeMatches(gen9ouFile, directory, createPool(today));
 
 export const formatNames = (id: string) =>
   directory.formatsById.get(id)?.name ?? id;
