@@ -236,6 +236,16 @@ describe("which files a Player needs", () => {
       expect(view.recentAlts.value).toEqual([]);
     });
 
+    it("don't include somebody else's name on their side, like a substitute's", async () => {
+      const file = structuredClone(alicesFile);
+      const game = file.games.find(([id]) => id === "gen9ou-2")!;
+      expect(game[4]).toBe("alice alt");
+      game[4] = "Stand-in";
+      everyFile["Players/alice.json"] = file;
+      await open({ p: "alice" });
+      expect(view.recentAlts.value).toEqual(["Alice", "alice alt"]);
+    });
+
     it("come from the Matches on the page for a Player without a file", async () => {
       await open({ f: "gen9ou", p: "bob" });
       expect(view.recentAlts.value).toEqual(["Bobby", "bob"]);
