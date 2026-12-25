@@ -267,11 +267,23 @@ describe("Alts of old Games", () => {
     expect(ost.right.alts).toEqual(["bob"]);
   });
 
-  it("names the sides by their place where an old Game's Players are not known", () => {
+  it("numbers the Alts of an old Match whose Players had unknown sides", () => {
     const stranger = decoded(later + 30 * day)[1];
     // "carol" is a Player of the Match, "xX_who_Xx" could be the Alt of the other
-    expect(names(stranger)).toEqual([["carol", "Side 2"]]);
+    expect(names(stranger)).toEqual([["carol", "Alt 1"]]);
     expect(names(decoded(later)[1])).toEqual([["carol", "xX_who_Xx"]]);
+
+    // Week 1 without its sides: the number stays with the Alt when the two swap places
+    const file = structuredClone(gen9ouFile);
+    for (const game of file.games) {
+      game[8] = 0;
+    }
+    const [weekOne] = decodeMatches(file, directory, createPool(later));
+    expect(names(weekOne)).toEqual([
+      ["Alt 1", "Alt 2"],
+      ["Alt 2", "Alt 1"],
+      ["Alt 1", "Alt 2"],
+    ]);
   });
 
   it("keeps the name of an opponent the thread doesn't name, who is linked to nobody", () => {

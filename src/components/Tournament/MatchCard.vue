@@ -175,6 +175,7 @@
 <script setup lang="ts">
 import { toApiTeam } from "@/tournament/export";
 import {
+  altYears,
   dateOfDay,
   playerName,
   replayUrl,
@@ -273,6 +274,8 @@ const copySide = (key: string, side: GameSide) => {
 const showdownNameNote =
   "The thread does not name this Player; this is the Showdown name of the replay.";
 
+const hiddenNameNote = `The Showdown names of Games older than ${altYears} years are not shown.`;
+
 const otherAlts = (side: MatchSide) =>
   side.alts.filter((alt) => toId(alt) !== toId(side.player?.name)).join(", ");
 
@@ -282,7 +285,7 @@ const sides = computed(() => {
     // the replay's own sides, under the names the replay has where they may be shown
     return [first.value.left, first.value.right].map((side) => ({
       name: sideName(side),
-      note: side.alt ? showdownNameNote : undefined,
+      note: side.altNumber ? hiddenNameNote : showdownNameNote,
       alts: "",
       team: side.team,
       more: 0,

@@ -218,7 +218,7 @@ describe("the Tournament Teams page", () => {
 
       await go({ f: "gen9ou" });
       await openAll();
-      expect(textOf(wrapper)).toContain("Side 2");
+      expect(textOf(wrapper)).toContain("Alt 1");
       expect(wrapper.html()).not.toMatch(gone);
 
       await go({ f: "gen9ou", tab: "teams" });

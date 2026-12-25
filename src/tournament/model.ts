@@ -309,6 +309,8 @@ export interface GameDetails {
 export interface GameSide {
   /** The replay's name for this side; "" for one the app no longer shows, see `altYears`. Shown through `sideName`. */
   alt: string;
+  /** Stands for an Alt that is not shown: the same number is the same Alt throughout the Match. */
+  altNumber?: number;
   /** null when the scouter found no valid Team for this side. */
   team: Team | null;
   won: boolean;
@@ -536,6 +538,7 @@ export const decodeMatches = (
       formats: [] as string[],
     } as Match;
     const sidesOfA: (0 | 1 | 2)[] = [];
+    const hidden: string[] = [];
     for (const gameIndex of gameIndices) {
       const [
         id,
@@ -583,8 +586,17 @@ export const decodeMatches = (
       const [ofA, ofB] = sideOfA === 2 ? [second, first] : [first, second];
       if (time < pool.altsSince) {
         const both = [sideA.player, sideB.player];
-        ofA.alt = altOfOldGame(ofA.alt, attributed ? [sideA.player] : both);
-        ofB.alt = altOfOldGame(ofB.alt, attributed ? [sideB.player] : both);
+        for (const [side, players] of [
+          [ofA, attributed ? [sideA.player] : both],
+          [ofB, attributed ? [sideB.player] : both],
+        ] as const) {
+          const alt = altOfOldGame(side.alt, players);
+          if (alt !== side.alt) {
+            pushNew(hidden, toId(side.alt));
+            side.altNumber = hidden.indexOf(toId(side.alt)) + 1;
+            side.alt = alt;
+          }
+        }
       }
       if (attributed) {
         for (const [side, matchSide] of [
@@ -669,10 +681,12 @@ export const formatCount = (count: number) => count.toLocaleString("en");
 
 /**
  * What a side of a Game is called on the page: the replay's name, else the Smogon name, else, where the
- * Player of an old Game is not known, only which side of the replay it is.
+ * Player of an old Game is not known, a number that tells the Alts of the Match apart.
  */
 export const sideName = (side: GameSide) =>
-  side.alt || side.player?.name || `Side ${side.game.sides.indexOf(side) + 1}`;
+  side.alt ||
+  side.player?.name ||
+  (side.altNumber ? `Alt ${side.altNumber}` : "?");
 
 /** The Alts of a Player in these Matches, the one used last first. */
 export const altsOf = (matches: Iterable<Match>, player: string): string[] => {
