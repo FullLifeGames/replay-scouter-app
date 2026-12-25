@@ -688,7 +688,10 @@ export const sideName = (side: GameSide) =>
   side.player?.name ||
   (side.altNumber ? `Alt ${side.altNumber}` : "?");
 
-/** The Alts of a Player in these Matches, the one used last first. */
+/**
+ * The names on a Player's side in these Matches, the one used last first. Not all of them have to be the
+ * Player's own: somebody else may have played for them.
+ */
 export const altsOf = (matches: Iterable<Match>, player: string): string[] => {
   const last = new Map<string, { alt: string; time: number }>();
   for (const match of matches) {

@@ -648,9 +648,16 @@ export const provideTournamentView = (): TournamentView => {
   );
   const recentAlts = computed(() => {
     const player = filter.value.player;
-    return player === null
-      ? []
-      : altsOf(ofPlayer.value ?? matches.value, player);
+    if (player === null) {
+      return [];
+    }
+    // a substitute's name can stand on the Player's side: the collector tells whose Alt it is
+    const own = new Set(
+      players.value?.get(player)?.alts.map((alt) => toId(alt)),
+    );
+    return altsOf(ofPlayer.value ?? matches.value, player).filter((alt) =>
+      own.has(toId(alt)),
+    );
   });
 
   // ---- actions
