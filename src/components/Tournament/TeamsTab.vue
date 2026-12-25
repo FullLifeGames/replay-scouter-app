@@ -150,9 +150,9 @@
                 <div class="tt-replays">
                   <div v-for="side in use.sides" :key="side.game.id">
                     <b :class="{ 'tt-wr good': side.won }">{{
-                      side.alt || "?"
+                      sideName(side)
                     }}</b>
-                    vs {{ side.opponent.alt || "?" }}
+                    vs {{ sideName(side.opponent) }}
                     <span class="tt-muted"
                       >· {{ resultOf(side) }} · {{ whereOf(side) }}</span
                     >
@@ -265,6 +265,7 @@ import {
   formatCount,
   replayUrl,
   shortenFormatName,
+  sideName,
   type GameSide,
 } from "@/tournament/model";
 import {

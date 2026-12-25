@@ -10,7 +10,7 @@ import {
   header,
 } from "@/util/statisticFormatting";
 import { teamToText } from "@/util/textHelper";
-import { replayUrl } from "./model";
+import { replayUrl, sideName } from "./model";
 import type { TeamUse } from "./query";
 import { share, type Table } from "./statistics";
 
@@ -97,13 +97,13 @@ export const toApiTeam = (
       uploadTime: side.game.time,
       views: side.game.views,
       rating: side.game.rating || null,
-      p1: first.alt,
-      p2: second.alt,
-      players: [first.alt, second.alt],
-      winner: winner ? winner.alt : null,
+      p1: sideName(first),
+      p2: sideName(second),
+      players: [sideName(first), sideName(second)],
+      winner: winner ? sideName(winner) : null,
       winForTeam: side.won,
       playerInfo: {
-        playerName: side.alt,
+        playerName: sideName(side),
         playerValue: side === first ? "p1" : "p2",
       },
     };

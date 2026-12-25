@@ -6,9 +6,10 @@ import {
 } from "@/util/statisticFormatting";
 import { teamsJson, teamsText, toApiTeam, usageCsv, usageText } from "./export";
 import { emptyFilter } from "./filter";
+import { altYears } from "./model";
 import { search, teamsOf } from "./query";
 import { tableKinds, tally } from "./statistics";
-import { decoded, formatNames } from "./testData";
+import { decoded, formatNames, now } from "./testData";
 
 const sides = () => search(decoded(), emptyFilter()).sides;
 
@@ -108,6 +109,22 @@ describe("Teams as text and JSON", () => {
       playerInfo: { playerName: "alice alt", playerValue: "p2" },
     });
     expect(team.replays![3].winner).toBeNull();
+  });
+
+  it("gives an old Game's replay the Smogon names", () => {
+    const old = decoded(now + (altYears + 1) * 365.25 * 86_400_000);
+    const [game] = old[0].games;
+    const [replay] = toApiTeam(
+      { team: game.left.team!, sides: [game.left] },
+      formatNames,
+    ).replays!;
+    expect(replay).toMatchObject({
+      p1: "Alice",
+      p2: "Bob",
+      players: ["Alice", "Bob"],
+      winner: "Alice",
+      playerInfo: { playerName: "Alice", playerValue: "p1" },
+    });
   });
 
   it("writes the Classic view's text", () => {

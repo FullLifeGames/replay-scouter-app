@@ -229,7 +229,10 @@ const gamesIn = (
   return games;
 };
 
-/** Players by Smogon name or Alt, those with the most Games in the chosen Formats first. */
+/**
+ * Players by Smogon name or Alt, those with the most Games in the chosen Formats first. Only the Alt that
+ * was searched for is named, never a Player's others.
+ */
 export const playerSuggestions = (
   players: Map<string, PlayerEntry> | null,
   text: string,
@@ -248,16 +251,13 @@ export const playerSuggestions = (
     if (fits === 0) {
       continue;
     }
-    const others = player.alts.filter(
-      (name) => idOf(name) !== idOf(player.name),
-    );
     found.push({
       fit: fits,
       entry: {
         kind: "player",
         value: player.key,
         label: player.name,
-        detail: alt ? `as ${alt}` : others.slice(0, 3).join(", "),
+        detail: alt ? `as ${alt}` : undefined,
         count: gamesIn(player.formats, formats) || player.games,
         group: "Players",
       },

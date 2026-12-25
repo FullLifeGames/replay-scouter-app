@@ -159,9 +159,10 @@ describe("suggestions for Players, Tournaments and Formats", () => {
     expect(playerSuggestions(players, "ali", [], 5)[0]).toMatchObject({
       value: "alice",
       label: "Alice",
-      detail: "alice alt",
       count: 5,
     });
+    // no list of a Player's Alts, only the one that was searched for
+    expect(playerSuggestions(players, "ali", [], 5)[0].detail).toBeUndefined();
     expect(playerSuggestions(players, "bobby", [], 5)[0]).toMatchObject({
       value: "bob",
       detail: "as Bobby",

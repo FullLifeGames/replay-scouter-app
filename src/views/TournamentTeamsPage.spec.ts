@@ -7,9 +7,11 @@ import {
   gen8ouFile,
   gen9ouFile,
   indexFile,
+  now,
   playersFile,
   tournamentsFile,
 } from "@/tournament/testData";
+import { altYears } from "@/tournament/model";
 import TournamentTeamsPage from "./TournamentTeamsPage.vue";
 
 /** The files of Matches/ as the page fetches them; the Tournament file holds more than its own Matches. */
@@ -79,7 +81,18 @@ describe("the Tournament Teams page", () => {
 
   const head = () => textOf(wrapper.get(".tt-rhead"));
 
+  const scoutLink = () =>
+    wrapper
+      .findAll("a")
+      .find((link) => link.text() === "Scout their public replays");
+  const openAll = async () => {
+    for (const row of wrapper.findAll(".tt-mrow")) {
+      await row.trigger("click");
+    }
+  };
+
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"], now });
     localStorage.clear();
     vi.stubGlobal("fetch", vi.fn(answer));
   });
@@ -87,6 +100,7 @@ describe("the Tournament Teams page", () => {
   afterEach(() => {
     wrapper.unmount();
     vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 
   it("opens with [Gen 9] OU on a first visit and counts only its Games", async () => {
@@ -178,6 +192,42 @@ describe("the Tournament Teams page", () => {
     expect(textOf(carolAlice!.get(".tt-who b"))).toBe("Carol");
     expect(textOf(carolAlice!.get(".tt-score"))).toBe("1–0");
     expect(textOf(wrapper)).toContain("Thread: Carol vs Dave");
+  });
+
+  describe("the Alts of a Player", () => {
+    it("stand beside the Smogon name and lead to the Scouter while they are in use", async () => {
+      await open("/tournamentTeams?f=gen9ou&p=alice");
+      expect(textOf(wrapper)).toContain("Alice as alice alt");
+      expect(textOf(wrapper)).toContain("Alice· 1 Alt");
+      expect(scoutLink()!.attributes("href")).toBe(
+        "/replayScouter?name=Alice,alice+alt",
+      );
+      await openAll();
+      expect(textOf(wrapper)).toContain("alice alt led Great Tusk");
+    });
+
+    it("are nowhere on the page once the Games are old", async () => {
+      vi.setSystemTime(now + (altYears + 1) * 365.25 * 86_400_000);
+      const gone = /alice.alt|bobby|xx_who/i;
+      await open("/tournamentTeams?f=gen9ou&p=alice");
+      await openAll();
+      expect(textOf(wrapper)).toContain("Alice led Great Tusk");
+      expect(wrapper.html()).toContain("Dragapult (Bob), turn 9");
+      expect(wrapper.html()).not.toMatch(gone);
+      expect(scoutLink()!.attributes("href")).toBe("/replayScouter?name=Alice");
+
+      await go({ f: "gen9ou" });
+      await openAll();
+      expect(textOf(wrapper)).toContain("Alt 1");
+      expect(wrapper.html()).not.toMatch(gone);
+
+      await go({ f: "gen9ou", tab: "teams" });
+      for (const row of wrapper.findAll("[aria-expanded=false]")) {
+        await row.trigger("click");
+      }
+      expect(textOf(wrapper)).toContain("Alice vs Bob");
+      expect(wrapper.html()).not.toMatch(gone);
+    });
   });
 
   it("filters by what a Team has and marks it", async () => {

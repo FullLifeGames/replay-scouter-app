@@ -87,7 +87,7 @@
           v-if="state.player && scoutLink"
           class="tt-small"
           :to="scoutLink"
-          title="Their Showdown names in the new Replay Scouter"
+          title="The Showdown names they used last, in the new Replay Scouter"
           >Scout their public replays</RouterLink
         >
         <SuggestInput
@@ -179,6 +179,7 @@
 
 <script setup lang="ts">
 import { countFilters, type Outcome } from "@/tournament/filter";
+import { toId } from "@/tournament/model";
 import {
   formatSuggestions,
   playerSuggestions,
@@ -239,22 +240,17 @@ const removeFormat = (format: string) =>
     formats: state.value.formats.filter((entry) => entry !== format),
   });
 
-/** The Player's Alts in the new Replay Scouter. */
+/** The Alts the Player used last in the new Replay Scouter. */
 const scoutLink = computed(() => {
-  const player = view.players.value?.get(state.value.player ?? "");
-  const names = player?.alts.slice(0, 5) ?? [];
+  const names = view.recentAlts.value.slice(0, 5);
   return names.length > 0
     ? { path: "/replayScouter", query: { name: names.join(",") } }
     : null;
 });
 
 const otherAlts = computed(() => {
-  const player = view.players.value?.get(state.value.player ?? "");
-  return (
-    player?.alts.filter(
-      (alt) => alt.toLowerCase() !== player.name.toLowerCase(),
-    ).length ?? 0
-  );
+  const name = toId(view.playerName(state.value.player ?? ""));
+  return view.recentAlts.value.filter((alt) => toId(alt) !== name).length;
 });
 
 /** The Rounds of the chosen Tournaments by name: "Finals" picks the Finals of each. */
